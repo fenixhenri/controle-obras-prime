@@ -3699,7 +3699,7 @@ function imprimirProposta(id){const p=arr('propostas').find(x=>x.id===id);if(!p)
   <h2>Condições</h2><div class="prop-cond"><p><b>Pagamento:</b> ${condComValor(p.cond,p.total)}</p>${p.prazo?`<p><b>Prazo de execução:</b> ${p.prazo} dias úteis a partir do início dos serviços.</p>`:''}${+p.validade?`<p><b>Validade da proposta:</b> ${p.validade} dias.</p>`:''}${p.obs?`<p><b>Observações:</b> ${esc(p.obs)}</p>`:''}</div>
   ${p.banc&&p.banc.on&&(p.banc.banco||p.banc.conta||p.banc.pix)?`<h2>Dados para pagamento</h2><div class="prop-cond"><p><b>Favorecido:</b> ${esc(E)}${C.cnpj?' – CNPJ '+esc(C.cnpj):''}</p>${p.banc.banco?`<p><b>Banco / Agência:</b> ${esc(p.banc.banco)}</p>`:''}${p.banc.conta?`<p><b>Conta:</b> ${esc(p.banc.conta)}</p>`:''}${p.banc.pix?`<p><b>Chave PIX:</b> ${esc(p.banc.pix)}</p>`:''}</div>`:''}
   <div class="assin" style="grid-template-columns:1fr 1fr"><div><div class="linha"></div><b>${esc(E)}</b><br>CNPJ ${esc(C.cnpj||'')}</div><div><div class="linha"></div><b>${esc(p.cliente.toUpperCase())}</b>${p.cnpj?'<br>CNPJ '+esc(p.cnpj):''}<br>De acordo</div></div>`;
-  abrirImpressao('Proposta '+p.numero+' - '+p.cliente,h)}
+  abrirImpressao('Proposta '+p.numero+' - '+(p.obra||p.cliente),h)}
 
 /* ================= LICITAÇÕES ================= */
 let licitacoes=[],licDocs={},licAn=null,licEd=null;
