@@ -5014,6 +5014,7 @@ function whatsapp(){
 /* ================= IMPRESSÃO ================= */
 let relAtual={titulo:'',html:''};
 function abrirImpressao(titulo,corpo,paisagem,zap){
+  titulo=String(titulo||'').replace(/\./g,'').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();
   {const lg=$('logoPrime')?$('logoPrime').src:'';if(lg)corpo=corpo.split('<div class="top"><div>').join(`<div class="top top-logo"><img class="rel-logo" src="${lg}" alt=""><div>`)}
   corpo=corpo.replace(/<table(\s[^>]*)?>/g,m=>'<div class="tw">'+m).replace(/<\/table>/g,'</table></div>')+`<div class="foot"><b>${esc(db.config.empresa)}</b> – Controle Financeiro de Obras · emitido em ${new Date().toLocaleString('pt-BR')}</div>`;
   relAtual={titulo,html:corpo,paisagem:!!paisagem,zap:zap||null};$('rel').className=paisagem?'paisagem':'';$('rel').innerHTML=corpo;$('relWrap').scrollTop=0;$('relWrap').classList.add('ativo');
