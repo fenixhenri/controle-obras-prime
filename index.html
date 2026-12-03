@@ -1205,14 +1205,14 @@ function msg(t,erro){const m=document.getElementById('ctlMsg');if(m){m.textConte
 function traduz(e){const s=String(e&&(e.message||e.error_description)||e||'');
   if(/Invalid login/i.test(s))return 'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(s))return 'Confirme seu e-mail: abra a mensagem que enviamos e toque no link.';
   if(/already registered|already been registered/i.test(s))return 'Esse e-mail já tem conta. Use "Entrar".';if(/Password should be/i.test(s))return 'A senha precisa ter pelo menos 6 caracteres.';
-  if(/rate limit/i.test(s))return 'Muitas tentativas. Espere alguns minutos e tente de novo.';if(/Failed to fetch|NetworkError/i.test(s))return 'Sem conexão com a internet.';return s||'Não foi possível concluir.'}
+  {const sg=s.match(/only request this after (\d+) seconds/i);if(sg)return 'Aguarde '+sg[1]+' segundos e toque de novo.'}if(/rate limit/i.test(s))return 'Muitas tentativas. Espere alguns minutos e tente de novo.';if(/Failed to fetch|NetworkError/i.test(s))return 'Sem conexão com a internet.';return s||'Não foi possível concluir.'}
 
 function telaEntrar(modo){modo=modo||'entrar';
   const titulo={entrar:'Entrar',criar:'Criar conta',esqueci:'Recuperar senha'}[modo];
   tela(`<h2>${titulo}</h2>
     <label>E-mail<input id="ctlEmail" type="email" autocomplete="email" inputmode="email"></label>
     ${modo!=='esqueci'?`<label>Senha<input id="ctlSenha" type="password" autocomplete="${modo==='criar'?'new-password':'current-password'}"></label>`:''}
-    ${modo==='criar'?`<label>Nome da empresa<input id="ctlEmpresa" placeholder="Prime Acabamentos"></label>`:''}
+    ${modo==='criar'?`<p class="ctl-p">Foi convidado (sócio, escritório, encarregado)? Use o <b>mesmo e-mail do convite</b> — você entra direto na empresa. O nome da empresa só é pedido depois, se for uma empresa nova.</p>`:''}
     <div id="ctlMsg" class="ctl-msg"></div>
     <button class="ctl-btn" id="ctlOk">${modo==='entrar'?'Entrar':modo==='criar'?'Criar conta':'Enviar link de recuperação'}</button>
     <div class="ctl-links">${modo!=='entrar'?'<a href="#" data-m="entrar">Já tenho conta</a>':'<a href="#" data-m="criar">Criar conta</a><a href="#" data-m="esqueci">Esqueci a senha</a>'}</div>`);
@@ -1220,7 +1220,7 @@ function telaEntrar(modo){modo=modo||'entrar';
   document.getElementById('ctlOk').onclick=async()=>{const email=document.getElementById('ctlEmail').value.trim(),senhaEl=document.getElementById('ctlSenha'),senha=senhaEl?senhaEl.value:'';
     if(!email){msg('Informe o e-mail.',1);return}const b=document.getElementById('ctlOk');b.disabled=true;msg('Aguarde…');
     try{if(modo==='entrar'){const{error}=await sb.auth.signInWithPassword({email,password:senha});if(error)throw error}
-      else if(modo==='criar'){const nome=document.getElementById('ctlEmpresa').value.trim();try{localStorage.setItem('prime_nome_empresa',nome)}catch(e){}
+      else if(modo==='criar'){const ce=document.getElementById('ctlEmpresa'),nome=ce?ce.value.trim():'';if(nome)try{localStorage.setItem('prime_nome_empresa',nome)}catch(e){}
         const{data,error}=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
         if(!data.session){msg('Conta criada! Abra o e-mail que enviamos para '+email+' e toque no link de confirmação. Depois volte aqui e entre.');b.disabled=false;return}}
       else{const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;msg('Enviamos um link para '+email+'. Abra o e-mail para criar uma senha nova.');b.disabled=false;return}
