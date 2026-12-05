@@ -4866,7 +4866,7 @@ function conciliar(){if(!extratoTx)return null;const T=extratoTx.L,ign=new Set(e
   return{ok,falta,sobra,ignor,dmin,dmax}}
 function renderExtrato(){const C=conciliar();
   $('app').innerHTML=`${abasEmpresa()}
-  <section class="card"><div class="card-head"><h2>🏦 Conferir com o extrato do banco</h2><label class="btn btn-azul btn-sm" style="cursor:pointer">📄 ${extratoTx?'Outro extrato':'Anexar extrato'}<input type="file" accept="application/pdf,image/*" style="display:none" onchange="lerExtrato(this)"></label></div>
+  <section class="card"><div class="card-head"><h2>🏦 Conferir com o extrato do banco</h2>${(!window.ctaEmpresa||window.ctaEmpresa.papel==='dono')?`<label class="btn btn-azul btn-sm" style="cursor:pointer">📄 ${extratoTx?'Outro extrato':'Anexar extrato'}<input type="file" accept="application/pdf,image/*" style="display:none" onchange="lerExtrato(this)"></label>`:''}</div>
     <p class="nota" style="margin-top:0">Baixe o extrato do mês no app do banco (PDF) e anexe aqui. O programa compara cada movimentação com o que está lançado nas obras, gastos da empresa, retiradas e medições recebidas.</p><div class="obs" id="exStatus"></div>
     ${C?`<div class="kpi-grid">${kpi('✅ Conferidos',C.ok.length,'verde',fd(C.dmin)+' a '+fd(C.dmax))}${kpi('❗ No banco e não lançados',C.falta.length,C.falta.length?'vermelho':'verde',fm(soma(C.falta.filter(x=>x.v<0),x=>-x.v))+' em saídas')}${kpi('⚠️ Lançados e não estão no banco',C.sobra.length,C.sobra.length?'laranja':'verde','só pagamentos que não foram em dinheiro')}</div>
       <div class="obs">Extrato: ${esc(extratoTx.arquivo||'')} · ${extratoTx.L.length} movimentações</div>`:''}</section>
