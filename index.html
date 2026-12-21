@@ -4513,7 +4513,7 @@ async function excluirEmpMed(id){const o=obraAtual(),m=empMedsDe(o).find(x=>x.id
 /* impressão para o empreiteiro – sem nome da obra nem do contratante */
 function htmlEmpMed(o,m){const e=empDe(o)||{nome:'',pix:'',banco:'',pct:50},lg=$('logoPrime')?$('logoPrime').src:'',b=empBruto(o,m),ds=Array.isArray(m.descontos)?m.descontos:[],d=empDesc(m),its=o.itens.filter(i=>+m.qtds[i.id]);
   const tp=(String(o.nome||'').split('–').slice(1).join('–').trim()||'');
-  return `<div class="top"><div class="rel-marca">${lg?`<img src="${lg}" alt="">`:''}<div><h1>MEDIÇÃO DE PRODUÇÃO – EMPREITEIRO</h1><div class="sub"><b>${m.numero}ª medição</b> · Período ${periodoTxt(m)}${tp?' · Serviço: '+esc(tp):''}</div></div></div></div>
+  return `<div class="top"><div class="rel-marca">${lg?`<img src="${lg}" alt="">`:''}<div><h1>MEDIÇÃO DE PRODUÇÃO – EMPREITEIRO</h1><div class="sub"><b>${m.numero}ª medição</b> · Período ${periodoTxt(m)}</div><div class="sub" style="margin-top:2px"><b>Obra:</b> ${esc(o.nome||'')}${(o.local||dadosBol(o).local)?' · <b>Cidade:</b> '+esc(o.local||dadosBol(o).local):''}</div></div></div></div>
   <div class="box"><div class="k" style="flex:1.4"><span>Empreiteiro</span><b style="font-size:13px">${esc(e.nome)}</b><span style="text-transform:none;margin-top:4px">${e.pix?'PIX: '+esc(e.pix):''}${e.banco?' · '+esc(e.banco):''}</span></div>
   <div class="k"><span>Contratante</span><b style="font-size:13px">${esc(empBol()||db.config.empresa||'')}</b><span style="text-transform:none;margin-top:4px">${db.config.cnpj?'CNPJ '+esc(db.config.cnpj):''}</span></div>
   <div class="k dest" style="border-color:#1e3a8a"><span>Valor a pagar</span><b style="font-size:18px">${fm(b-d)}</b></div></div>
