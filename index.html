@@ -4307,7 +4307,7 @@ async function wordDiario(oid,rid){const o=db.obras.find(x=>x.id===oid);if(!o)re
 if(typeof colsBoletim!=='function')window.colsBoletim=function(ant,b){return[{t:ant.length?`Acumulado anterior (até a ${ant[ant.length-1].numero}ª)`:'Acumulado anterior',q:it=>soma(ant,x=>+x.qtds[it.id]||0)},{t:`${b.numero}ª medição · ${periodoTxt(b)}`,q:it=>+b.qtds[it.id]||0}]};
 function colL(c){let s='';c++;while(c){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26)}return s}
 /* ---------- boletim de medição no modelo da contratante (Agrasty) ---------- */
-function agrBol(o,b){const C=db.config,D=dadosBol(o),EB=empBol(),ant=bolOrd(o).filter(x=>(x.numero||0)<b.numero);
+function agrBol(o,b,opt){opt=opt||{};const C=db.config,D=dadosBol(o),EB=empBol(),ant=bolOrd(o).filter(x=>(x.numero||0)<b.numero);
   const L=o.itens.map((it,ix)=>{const q=+it.qtd||0,pr=+it.preco||0,qa=soma(ant,x=>+x.qtds[it.id]||0),qp=+b.qtds[it.id]||0,ac=qa+qp,sal=Math.max(0,q-ac),pc=x=>q?x/q:0;
     return{n:ix+1,s:it.servico,un:it.un,q,pu:pr,pt:r2(q*pr),qa,pa:pc(qa),va:r2(qa*pr),qp,pp:pc(qp),vp:r2(qp*pr),ac,pac:pc(ac),vac:r2(ac*pr),sal,ps:pc(sal),vs:r2(sal*pr)}});
   const T={pt:r2(soma(L,x=>x.pt)),va:r2(soma(L,x=>x.va)),vp:r2(soma(L,x=>x.vp)),vac:r2(soma(L,x=>x.vac)),vs:r2(soma(L,x=>x.vs))};
@@ -4319,8 +4319,13 @@ function agrBol(o,b){const C=db.config,D=dadosBol(o),EB=empBol(),ant=bolOrd(o).f
   const unq=u=>/^m2$|^m²$/i.test(String(u||''))?'M²':/^m3$|^m³$/i.test(String(u||''))?'M³':String(u||'').toUpperCase();
   const vb=x=>r2(soma(o.itens,i=>(+x.qtds[i.id]||0)*(+i.preco||0)));
   const hist=bolOrd(o).filter(x=>(x.numero||0)<=b.numero).map(x=>({n:x.numero,desc:x.desc||'',per:periodoTxt(x),v:vb(x),st:x.status==='Recebido'?('RECEBIDO'+(x.recebidoEm?' EM '+fdd(x.recebidoEm):'')):'PENDENTE',rec:x.status==='Recebido'}));
-  return{C,D,EB,L,T,nm,curto,per,ref,unq,hist}}
-function htmlBoletim(o,bid){const b=o.boletins.find(x=>x.id===bid);if(!b)return null;const A=agrBol(o,b),{C,D,EB,L,T}=A;
+  const HD=opt.hd||{topo:String(D.contratante||'').toUpperCase(),titulo:curto?'BOLETIM DE MEDIÇÃO - '+curto:'BOLETIM DE MEDIÇÃO',
+    linhas:[['EMPRESA:',String(EB||'').toUpperCase()],['CPF/CNPJ:',C.cnpj||''],['ENDEREÇO:',C.bolEndereco||C.endereco||''],['SÓCIO PROPRIETÁRIO:',C.bolSocio||'']],
+    banco:['Banco / Agência: '+(C.banco||'—'),'Conta: '+(C.conta||'—')].concat(C.pix?['PIX: '+C.pix]:[]),
+    assin:[[String(EB||'').toUpperCase(),'Contratada'],[String(D.contratante||'').toUpperCase(),'Contratante']],extra:[]};
+  if(opt.hist)hist.splice(0,hist.length,...opt.hist);
+  return{C,D,EB,L,T,nm,curto,per,ref,unq,hist,HD}}
+function htmlBoletim(o,bid,opt){const b=o.boletins.find(x=>x.id===bid);if(!b)return null;const A=agrBol(o,b,opt),{C,D,EB,L,T,HD}=A;
   const lg=$('logoPrime')?$('logoPrime').src:'';
   const OR='#E46C0A',VE='#EBF1DE',AZ='#92CDDC',CI='#D9D9D9',AM='#FFFF00';
   const n2=v=>(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -4337,22 +4342,22 @@ function htmlBoletim(o,bid){const b=o.boletins.find(x=>x.id===bid);if(!b)return 
   const h=`<div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
   <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px">
   <colgroup><col style="width:2.6%"><col style="width:15%"><col style="width:3.2%"><col style="width:5.2%"><col style="width:6.4%"><col style="width:7.6%">${'<col style="width:4.4%"><col style="width:5.4%"><col style="width:6.7%">'.repeat(4)}</colgroup>
-  <tr>${c(esc(String(D.contratante||'').toUpperCase()),B+CE+'font-size:19px;padding:7px',6)}${c(A.curto?'BOLETIM DE MEDIÇÃO - '+esc(A.curto):'BOLETIM DE MEDIÇÃO',B+'font-size:21px;color:#fff;background:'+OR+';padding:6px 14px',12)}</tr>
+  <tr>${c(esc(HD.topo),B+CE+'font-size:19px;padding:7px',6)}${c(esc(HD.titulo),B+'font-size:21px;color:#fff;background:'+OR+';padding:6px 14px',12)}</tr>
   <tr>${c('DADOS DA CONTRATADA',B+CE+'font-size:16px;border-bottom:0',6)}${c(`<div style="display:flex;align-items:center;gap:14px">${lg?`<img src="${lg}" alt="" style="width:64px;height:64px;object-fit:contain">`:''}<b style="font-size:15px">${esc(A.ref)}</b></div>`,'padding:4px 14px;white-space:normal',12,4)}</tr>
-  <tr>${c('<b>EMPRESA:</b> '+esc(String(EB||'').toUpperCase()),'border-top:0;border-bottom:0',6)}</tr>
-  <tr>${c('<b>CPF/CNPJ:</b> '+esc(C.cnpj||''),'border-top:0;border-bottom:0',6)}</tr>
-  <tr>${c('<b>ENDEREÇO:</b> '+esc(C.bolEndereco||C.endereco||''),'border-top:0;border-bottom:0',6)}</tr>
-  <tr>${c('<b>SÓCIO PROPRIETÁRIO:</b> '+esc(C.bolSocio||''),'border-top:0',6)}${c('','background:'+OR,5)}${c(esc(A.nm),B+'color:#fff;background:'+OR,3)}${c('PRAZO:',B+RI+'color:#fff;background:'+OR,2)}${c(esc(D.prazo||0),B+CE+'color:#fff;background:'+OR)}${c('Dias',B+CE+'color:#fff;background:'+OR)}</tr>
+  <tr>${c('<b>'+HD.linhas[0][0]+'</b> '+esc(HD.linhas[0][1]),'border-top:0;border-bottom:0',6)}</tr>
+  <tr>${c('<b>'+HD.linhas[1][0]+'</b> '+esc(HD.linhas[1][1]),'border-top:0;border-bottom:0',6)}</tr>
+  <tr>${c('<b>'+HD.linhas[2][0]+'</b> '+esc(HD.linhas[2][1]),'border-top:0;border-bottom:0',6)}</tr>
+  <tr>${c('<b>'+HD.linhas[3][0]+'</b> '+esc(HD.linhas[3][1]),'border-top:0',6)}${c('','background:'+OR,5)}${c(esc(A.nm),B+'color:#fff;background:'+OR,3)}${c('PRAZO:',B+RI+'color:#fff;background:'+OR,2)}${c(esc(D.prazo||0),B+CE+'color:#fff;background:'+OR)}${c('Dias',B+CE+'color:#fff;background:'+OR)}</tr>
   <tr>${c('','background:'+OR,6)}${c('',null,6)}${c(esc(A.per),B,6)}</tr>
   <tr>${c('QUADRO DE QUANTIDADE E PREÇOS DO CONTRATO',B+CE+'font-size:12.5px;background:'+VE,6)}${c('Acumulado Anterior',B+CE+'background:'+VE,3)}${c('Período de Execução',B+CE+'background:'+AZ,3)}${c('Acumulado Atual',B+CE+'background:'+CI,3)}${c('Saldo Contratual Remanescente',B+CE+'white-space:normal;background:'+AM,3)}</tr>
   <tr>${hd('Item',VE)}${hd('SERVIÇOS',VE)}${hd('UN',VE)}${hd('QTDE',VE)}${hd('Preço Unit.<br>(R$)',VE)}${hd('Preço Total<br>(R$)',VE)}${hd('QTDE',VE)}${hd('Executado<br>(%)',VE)}${hd('Valor Total<br>(R$)',VE)}${hd('QTDE',AZ)}${hd('Executado<br>(%)',AZ)}${hd('Valor Total<br>(R$)',AZ)}${hd('QTDE',CI)}${hd('Executado<br>(%)',CI)}${hd('Valor Total<br>(R$)',CI)}${hd('QTDE',AM)}${hd('(%)',AM)}${hd('Valor Total<br>(R$)',AM)}</tr>
   ${lin}
   <tr>${c('',null,5)}${c(n2(T.pt),B+CE)}${c('TOTAL',B+CE,2)}${c(n2(T.va),B+RI+'color:#e00')}${c('TOTAL',B+CE+'background:'+AZ,2)}${c(rs(T.vp),B+'background:'+AZ)}${c('TOTAL',B+CE+'background:'+CI,2)}${c(n2(T.vac),B+RI+'background:'+CI)}${c('TOTAL',B+CE+'background:'+AM,2)}${c(rs(T.vs),B+'color:#e00;background:'+AM)}</tr>
-  <tr>${c(`<b>DADOS BANCÁRIOS</b><br>Banco / Agência: ${esc(C.banco||'—')}<br>Conta: ${esc(C.conta||'—')}${C.pix?'<br>PIX: '+esc(C.pix):''}`,'vertical-align:top;line-height:1.5;white-space:normal',6)}${c(`<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px"><tr>${hd('MEDIÇÃO',VE)}${hd('PERÍODO',VE)}${hd('VALOR (R$)',VE)}${hd('SITUAÇÃO',VE)}</tr>${A.hist.map(x=>`<tr>${c(String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+esc(x.desc):''),B)}${c(esc(x.per),CE)}${c(rs(x.v))}${c(x.st,B+CE+'color:'+(x.rec?'#0a7a2f':'#c00'))}</tr>`).join('')}</table><div style="display:flex;gap:40px;text-align:center;padding:30px 20px 0"><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(EB||'').toUpperCase())}</b><br>Contratada</div><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(D.contratante||'').toUpperCase())}</b><br>Contratante</div></div>`,'vertical-align:top;white-space:normal',12)}</tr>
+  <tr>${c(`<b>DADOS BANCÁRIOS</b><br>${HD.banco.map(esc).join('<br>')}${HD.extra.length?`<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px">${HD.extra.map(x=>`<tr>${c(esc(x[0]),x[2]?B:'')}${c(rs(x[1]),(x[2]?B:'')+(x[3]?'color:'+x[3]:''))}</tr>`).join('')}</table>`:''}`,'vertical-align:top;line-height:1.5;white-space:normal',6)}${c(`<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px"><tr>${hd('MEDIÇÃO',VE)}${hd('PERÍODO',VE)}${hd('VALOR (R$)',VE)}${hd('SITUAÇÃO',VE)}</tr>${A.hist.map(x=>`<tr>${c(String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+esc(x.desc):''),B)}${c(esc(x.per),CE)}${c(rs(x.v))}${c(x.st,B+CE+'color:'+(x.rec?'#0a7a2f':'#c00'))}</tr>`).join('')}</table><div style="display:flex;gap:40px;text-align:center;padding:30px 20px 0"><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(HD.assin[0][0])}</b><br>${HD.assin[0][1]}</div><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(HD.assin[1][0])}</b><br>${HD.assin[1][1]}</div></div>`,'vertical-align:top;white-space:normal',12)}</tr>
   </table></div>`;
   return{t:`Boletim ${b.numero}a medicao - ${D.obra}`,h}}
-async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
-  const A=agrBol(o,b),{C,D,EB,L,T}=A,X=DOCX.X,N=18;
+async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
+  const A=agrBol(o,b,opt),{C,D,EB,L,T,HD}=A,X=DOCX.X,N=18;
   /* estilos montados sob demanda */
   const FONTS=[],FILLS=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],XF=[],KS={};
   const fontId=(b_,sz,cor)=>{const k=`<font>${b_?'<b/>':''}<sz val="${(sz||9)+1}"/><color rgb="FF${cor||'000000'}"/><name val="Arial"/></font>`;let i=FONTS.indexOf(k);if(i<0){FONTS.push(k);i=FONTS.length-1}return i};
@@ -4366,14 +4371,11 @@ async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o
   const box=(r,c1,c2,v,s)=>{put(r,c1,v,s);mg(r,c1,r,c2,s)};
   const rich=runs=>({rich:runs});
   /* cabeçalho */
-  box(0,0,5,String(D.contratante||'').toUpperCase(),st({b:1,sz:13,h:'center'}));box(0,6,17,A.curto?'BOLETIM DE MEDIÇÃO - '+A.curto:'BOLETIM DE MEDIÇÃO',st({b:1,sz:14,cor:'FFFFFF',bg:OR,h:'left'}));H[0]=28;
+  box(0,0,5,HD.topo,st({b:1,sz:13,h:'center'}));box(0,6,17,HD.titulo,st({b:1,sz:14,cor:'FFFFFF',bg:OR,h:'left'}));H[0]=28;
   box(1,0,5,'DADOS DA CONTRATADA',st({b:1,sz:11,h:'center'}));
   put(1,6,A.ref,st({b:1,sz:10,h:'left',w:1}));mg(1,6,4,17,st({b:1,sz:10,h:'left',w:1}));
   const lb=(t,v)=>rich([{t,b:1,sz:9},{t:' '+(v||''),sz:9}]);
-  box(2,0,5,lb('EMPRESA:',String(EB||'').toUpperCase()),st({h:'left'}));
-  box(3,0,5,lb('CPF/CNPJ:',C.cnpj||''),st({h:'left'}));
-  box(4,0,5,lb('ENDEREÇO:',C.bolEndereco||C.endereco||''),st({h:'left'}));
-  box(5,0,5,lb('SÓCIO PROPRIETÁRIO:',C.bolSocio||''),st({h:'left'}));
+  HD.linhas.forEach((x,k)=>box(2+k,0,5,lb(x[0],x[1]),st({h:'left'})));
   const so=st({b:1,cor:'FFFFFF',bg:OR,h:'left'});box(5,6,10,'',so);box(5,11,13,A.nm,so);box(5,14,15,'PRAZO:',st({b:1,cor:'FFFFFF',bg:OR,h:'right'}));put(5,16,+D.prazo||0,st({b:1,cor:'FFFFFF',bg:OR,h:'center'}));put(5,17,'Dias',st({b:1,cor:'FFFFFF',bg:OR,h:'center'}));
   box(6,0,5,'',st({bg:OR}));box(6,6,11,'',st({}));box(6,12,17,A.per,st({b:1,h:'left'}));
   for(let r=1;r<=6;r++)H[r]=r===1?22:17;
@@ -4398,10 +4400,11 @@ async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o
   box(r,15,16,'TOTAL',st({b:1,h:'center',bg:AM}));put(r,17,T.vs,st({b:1,nf:RS,cor:'FF0000',bg:AM}));H[r]=17;r++;
   /* rodapé: dados bancários e assinaturas */
   const sb=st({v:'top',h:'left',w:1});
-  put(r,0,rich([{t:'DADOS BANCÁRIOS\n',b:1,sz:9},{t:'Banco / Agência: '+(C.banco||'—')+'\nConta: '+(C.conta||'—')+(C.pix?'\nPIX: '+C.pix:''),sz:9}]),sb);mg(r,0,r,5,sb);
+  put(r,0,rich([{t:'DADOS BANCÁRIOS\n',b:1,sz:9},{t:HD.banco.join('\n'),sz:9}]),sb);mg(r,0,r,5,sb);
   const sa=st({v:'bottom',h:'center',w:1});
-  put(r,6,rich([{t:'______________________________\n',sz:9},{t:String(EB||'').toUpperCase()+'\n',b:1,sz:9},{t:'Contratada',sz:9}]),sa);mg(r,6,r,11,sa);
-  put(r,12,rich([{t:'______________________________\n',sz:9},{t:String(D.contratante||'').toUpperCase()+'\n',b:1,sz:9},{t:'Contratante',sz:9}]),sa);mg(r,12,r,17,sa);H[r]=66;
+  put(r,6,rich([{t:'______________________________\n',sz:9},{t:HD.assin[0][0]+'\n',b:1,sz:9},{t:HD.assin[0][1],sz:9}]),sa);mg(r,6,r,11,sa);
+  put(r,12,rich([{t:'______________________________\n',sz:9},{t:HD.assin[1][0]+'\n',b:1,sz:9},{t:HD.assin[1][1],sz:9}]),sa);mg(r,12,r,17,sa);H[r]=66;
+  if(HD.extra.length){r++;HD.extra.forEach(x=>{box(r,0,4,x[0],st({b:x[2]?1:0,h:'left'}));put(r,5,x[1],st({b:x[2]?1:0,nf:RS,cor:x[3]?x[3].replace('#',''):undefined}));H[r]=17;r++});r--}
   /* histórico de medições */
   const rl=r+2;box(rl,0,8,'HISTÓRICO DE MEDIÇÕES',st({b:1,sz:10,bg:VE,h:'center'}));
   put(rl+1,0,'MEDIÇÃO',hs(VE));mg(rl+1,0,rl+1,1,hs(VE));box(rl+1,2,4,'PERÍODO',hs(VE));put(rl+1,5,'VALOR (R$)',hs(VE));box(rl+1,6,8,'SITUAÇÃO',hs(VE));H[rl]=18;H[rl+1]=18;
@@ -4429,10 +4432,10 @@ async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o
     {nome:'xl/drawings/drawing1.xml',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>15</xdr:col><xdr:colOff>190500</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>19050</xdr:rowOff></xdr:from><xdr:ext cx="${e}" cy="${e}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e}" cy="${e}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`},
     {nome:'xl/media/logo.'+lext,dados:dataUrlBytes(lg)})}
   const blob=DOCX.zip(arqs,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  const nome=('Boletim '+b.numero+'a medicao - '+D.obra).replace(/[\\/:*?"<>|]+/g,'-')+'.xlsx';if(await baixar(nome,blob))toast('📊 Excel baixado: '+nome)}
+  const nome=((opt&&opt.arq)||('Boletim '+b.numero+'a medicao - '+D.obra)).replace(/[\\/:*?"<>|]+/g,'-')+'.xlsx';if(await baixar(nome,blob))toast('📊 Excel baixado: '+nome)}
 
 /* ---------- MEDIÇÃO DO EMPREITEIRO (o que a Prime paga pela produção) ---------- */
-function empDe(o){const e=o.emp&&typeof o.emp==='object'?o.emp:null;return e&&e.nome?{nome:e.nome,pix:e.pix||'',banco:e.banco||'',pct:+e.pct||50}:null}
+function empDe(o){const e=o.emp&&typeof o.emp==='object'?o.emp:null;return e&&e.nome?{nome:e.nome,doc:e.doc||'',pix:e.pix||'',banco:e.banco||'',pct:+e.pct||50}:null}
 function empMedsDe(o){if(!Array.isArray(o.empMeds))o.empMeds=[];return o.empMeds}
 function empMedOrd(o){return empMedsDe(o).slice().sort((a,b)=>(a.numero||0)-(b.numero||0))}
 function empPreco(o,it){const e=empDe(o);return r2((+it.preco||0)*(e?e.pct:50)/100)}
@@ -4454,7 +4457,7 @@ function htmlEmpSec(o){if(!o.itens.length)return '';const e=empDe(o),L=empMedOrd
     ${L.length?`<div class="med-lista">${L.slice().reverse().map(m=>{const b=empBruto(o,m),d=empDesc(m);
       return `<div class="med-card"><div class="med-top"><div><b>${m.numero}ª medição do empreiteiro</b><div class="obs">${periodoTxt(m)}${d?` · bruto ${fm(b)} − descontos ${fm(d)}`:''}</div></div><div class="med-val">${fm(b-d)}</div></div>
       <div class="med-bot"><span class="seg-st" onclick="event.stopPropagation()"><button class="${m.status!=='Pago'?'on-pen':''}" onclick="empStatus('${m.id}','Pendente')">⏳ A pagar</button><button class="${m.status==='Pago'?'on-rec':''}" onclick="empStatus('${m.id}','Pago')">✅ Pago</button></span>
-      <span class="acoes"><button class="ac ac-e" onclick="abrirEmpMed('${m.id}')" title="Editar">✏️</button><button class="ac ac-d" onclick="relEmpMed(obraAtual().id,'${m.id}')" title="Imprimir para o empreiteiro">🖨️</button><button class="ac ac-x" onclick="excluirEmpMed('${m.id}')" title="Excluir">🗑️</button></span></div></div>`}).join('')}</div>`
+      <span class="acoes"><button class="ac ac-e" onclick="abrirEmpMed('${m.id}')" title="Editar">✏️</button><button class="ac ac-d" onclick="relEmpMed(obraAtual().id,'${m.id}')" title="Imprimir para o empreiteiro">🖨️</button><button class="ac ac-z" onclick="excelEmpMed(obraAtual().id,'${m.id}')" title="Baixar em Excel">📊</button><button class="ac ac-x" onclick="excluirEmpMed('${m.id}')" title="Excluir">🗑️</button></span></div></div>`}).join('')}</div>`
     :'<div class="vazio">Nenhuma medição do empreiteiro ainda. Toque em <b>+ Nova medição do empreiteiro</b> (dá para copiar as quantidades de um boletim).</div>'}`
     :'<div class="vazio">Cadastre o empreiteiro desta obra (nome, PIX e o percentual que ele recebe) para lançar a medição da produção dele.</div>'}
   </section>`}
@@ -4464,6 +4467,7 @@ function empModais(){if(document.getElementById('modalEmpDados'))return;const d=
   <div class="modal-h"><h3>👷 Empreiteiro da obra</h3><button class="fechar" onclick="fecharModal('modalEmpDados')">×</button></div>
   <div class="modal-b">
     <div class="fg"><label>Nome completo</label><input id="edNome" list="edLista" onchange="empSugerir()"><datalist id="edLista"></datalist></div>
+    <div class="fg"><label>CPF / CNPJ</label><input id="edDoc" inputmode="numeric"></div>
     <div class="fg-row"><div class="fg"><label>Chave PIX</label><input id="edPix"></div><div class="fg"><label>Banco</label><input id="edBanco" placeholder="Ex: Nubank"></div></div>
     <div class="fg"><label>Percentual que ele recebe (% do preço de cada serviço)</label><input id="edPct" inputmode="decimal" placeholder="50"></div>
     <label class="check"><input type="checkbox" id="edTodas"> Usar este empreiteiro também nas outras obras do mesmo contratante que ainda não têm</label>
@@ -4485,11 +4489,11 @@ function empModais(){if(document.getElementById('modalEmpDados'))return;const d=
   <div class="modal-f"><button class="btn btn-cinza" onclick="fecharModal('modalEmpMed')">Cancelar</button><button class="btn btn-azul" onclick="salvarEmpMed()">Salvar</button></div>
 </div></div>`;while(d.firstElementChild)document.body.appendChild(d.firstElementChild)}
 function empConhecidos(){const m={};db.obras.forEach(o=>{const e=empDe(o);if(e)m[e.nome.toLowerCase()]=e});return Object.values(m)}
-function empSugerir(){const n=$('edNome').value.trim().toLowerCase(),e=empConhecidos().find(x=>x.nome.toLowerCase()===n);if(e){if(!$('edPix').value)$('edPix').value=e.pix;if(!$('edBanco').value)$('edBanco').value=e.banco;if(!$('edPct').value)$('edPct').value=String(e.pct).replace('.',',')}}
+function empSugerir(){const n=$('edNome').value.trim().toLowerCase(),e=empConhecidos().find(x=>x.nome.toLowerCase()===n);if(e){if(!$('edPix').value)$('edPix').value=e.pix;if(!$('edDoc').value)$('edDoc').value=e.doc;if(!$('edBanco').value)$('edBanco').value=e.banco;if(!$('edPct').value)$('edPct').value=String(e.pct).replace('.',',')}}
 function abrirEmpDados(){empModais();const o=obraAtual(),e=empDe(o);$('edLista').innerHTML=empConhecidos().map(x=>`<option value="${esc(x.nome)}">`).join('');
-  $('edNome').value=e?e.nome:'';$('edPix').value=e?e.pix:'';$('edBanco').value=e?e.banco:'';$('edPct').value=e?String(e.pct).replace('.',','):'50';$('edTodas').checked=false;abrirModal('modalEmpDados')}
+  $('edNome').value=e?e.nome:'';$('edDoc').value=e?e.doc:'';$('edPix').value=e?e.pix:'';$('edBanco').value=e?e.banco:'';$('edPct').value=e?String(e.pct).replace('.',','):'50';$('edTodas').checked=false;abrirModal('modalEmpDados')}
 function salvarEmpDados(){const o=obraAtual(),nome=$('edNome').value.trim();if(!nome){aviso('Informe o nome do empreiteiro.');return}
-  const e={nome,pix:$('edPix').value.trim(),banco:$('edBanco').value.trim(),pct:pq($('edPct').value)||50};o.emp=e;
+  const e={nome,doc:$('edDoc').value.trim(),pix:$('edPix').value.trim(),banco:$('edBanco').value.trim(),pct:pq($('edPct').value)||50};o.emp=e;
   if($('edTodas').checked)db.obras.forEach(x=>{if(x!==o&&!empDe(x)&&(x.contratante||'')===(o.contratante||'')&&x.status!=='Concluída')x.emp={...e}});
   salvar();fecharModal('modalEmpDados');render();toast('✅ Empreiteiro salvo')}
 let empEd=null;
@@ -4510,21 +4514,17 @@ function salvarEmpMed(){const o=obraAtual(),qtds={};document.querySelectorAll('.
   salvar();fecharModal('modalEmpMed');render();toast('✅ Medição do empreiteiro salva')}
 function empStatus(id,st){const o=obraAtual(),m=empMedsDe(o).find(x=>x.id===id);if(!m||m.status===st)return;m.status=st;if(st==='Pago')m.pagoEm=hoje();else delete m.pagoEm;salvar();render();toast(st==='Pago'?'✅ Marcada como paga':'⏳ Marcada como a pagar')}
 async function excluirEmpMed(id){const o=obraAtual(),m=empMedsDe(o).find(x=>x.id===id);if(!m)return;if(!await confirmar('Excluir medição',`Excluir a ${m.numero}ª medição do empreiteiro?`,'Excluir',true))return;o.empMeds=empMedsDe(o).filter(x=>x.id!==id);salvar();render()}
-/* impressão para o empreiteiro – sem nome da obra nem do contratante */
-function htmlEmpMed(o,m){const e=empDe(o)||{nome:'',pix:'',banco:'',pct:50},lg=$('logoPrime')?$('logoPrime').src:'',b=empBruto(o,m),ds=Array.isArray(m.descontos)?m.descontos:[],d=empDesc(m),its=o.itens.filter(i=>+m.qtds[i.id]);
-  const tp=(String(o.nome||'').split('–').slice(1).join('–').trim()||'');
-  return `<div class="top"><div class="rel-marca">${lg?`<img src="${lg}" alt="">`:''}<div><h1>MEDIÇÃO DE PRODUÇÃO – EMPREITEIRO</h1><div class="sub"><b>${m.numero}ª medição</b> · Período ${periodoTxt(m)}</div><div class="sub" style="margin-top:2px"><b>Obra:</b> ${esc(o.nome||'')}${(o.local||dadosBol(o).local)?' · <b>Cidade:</b> '+esc(o.local||dadosBol(o).local):''}</div></div></div></div>
-  <div class="box"><div class="k" style="flex:1.4"><span>Empreiteiro</span><b style="font-size:13px">${esc(e.nome)}</b><span style="text-transform:none;margin-top:4px">${e.pix?'PIX: '+esc(e.pix):''}${e.banco?' · '+esc(e.banco):''}</span></div>
-  <div class="k"><span>Contratante</span><b style="font-size:13px">${esc(empBol()||db.config.empresa||'')}</b><span style="text-transform:none;margin-top:4px">${db.config.cnpj?'CNPJ '+esc(db.config.cnpj):''}</span></div>
-  <div class="k dest" style="border-color:#1e3a8a"><span>Valor a pagar</span><b style="font-size:18px">${fm(b-d)}</b></div></div>
-  <h2>Serviços executados</h2>
-  <table><thead><tr><th>Item</th><th>Serviço</th><th>Un</th><th class="r">Qtde</th><th class="r">Preço unit.</th><th class="r">Total</th></tr></thead><tbody>
-  ${its.map((i,ix)=>`<tr><td class="c">${ix+1}</td><td>${esc(i.servico)}</td><td class="c">${esc(i.un)}</td><td class="r">${fq(m.qtds[i.id])}</td><td class="r">${fm(empPreco(o,i))}</td><td class="r">${fm(r2(m.qtds[i.id]*empPreco(o,i)))}</td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan="5">PRODUÇÃO DO PERÍODO</td><td class="r">${fm(b)}</td></tr>
-  ${ds.map(x=>`<tr><td colspan="5">(−) ${esc(x.desc)}</td><td class="r">${fm(x.valor)}</td></tr>`).join('')}
-  <tr><td colspan="5"><b>VALOR A PAGAR</b></td><td class="r"><b>${fm(b-d)}</b></td></tr></tfoot></table>
-  <div class="assin"><div><div class="linha"></div><b>${esc((empBol()||db.config.empresa||'').toUpperCase())}</b><br>Contratante</div><div><div class="linha"></div><b>${esc(e.nome.toUpperCase())}</b><br>Empreiteiro</div></div>`}
-function relEmpMed(oid,mid){const o=db.obras.find(x=>x.id===oid),m=o&&empMedsDe(o).find(x=>x.id===mid);if(!m)return;abrirImpressao(`Medicao empreiteiro ${m.numero} - ${(empDe(o)||{}).nome||''}`,htmlEmpMed(o,m),false)}
+/* boletim do empreiteiro – mesmo modelo do boletim da Agrasty, com o preço do empreiteiro */
+function empOpt(o,m){const e=empDe(o)||{nome:'',pix:'',banco:'',pct:50},C=db.config,P=String(empBol()||C.empresa||'').toUpperCase(),fdd=d=>d?String(d).split('-').reverse().join('/'):'';
+  const o2={...o,itens:o.itens.map(i=>({...i,preco:empPreco(o,i)})),boletins:empMedOrd(o).map(x=>({id:x.id,numero:x.numero,inicio:x.inicio,fim:x.fim,qtds:x.qtds||{},status:x.status==='Pago'?'Recebido':'Pendente'}))};
+  const ds=Array.isArray(m.descontos)?m.descontos:[],br=empBruto(o,m);
+  const hist=empMedOrd(o).filter(x=>(x.numero||0)<=m.numero).map(x=>({n:x.numero,desc:'',per:periodoTxt(x),v:empLiq(o,x),st:x.status==='Pago'?('PAGO'+(x.pagoEm?' EM '+fdd(x.pagoEm):'')):'A PAGAR',rec:x.status==='Pago'}));
+  const hd={topo:P,titulo:'BOLETIM DE MEDIÇÃO - EMPREITEIRO',linhas:[['EMPREITEIRO:',e.nome.toUpperCase()],['CPF/CNPJ:',e.doc||''],['PIX:',e.pix||''],['BANCO:',e.banco||'']],
+    banco:['PIX: '+(e.pix||'—'),'Banco: '+(e.banco||'—')],assin:[[e.nome.toUpperCase(),'Empreiteiro'],[P,'Contratante']],
+    extra:[['Produção do período',br]].concat(ds.map(x=>['(−) '+x.desc,+x.valor||0])).concat([['VALOR A PAGAR',r2(br-empDesc(m)),1,'#CC0000']])};
+  return{o2,opt:{hd,hist,obra:o2,arq:`Medicao empreiteiro ${m.numero}a - ${o.nome}`}}}
+function relEmpMed(oid,mid){const o=db.obras.find(x=>x.id===oid),m=o&&empMedsDe(o).find(x=>x.id===mid);if(!m)return;const E=empOpt(o,m),r=htmlBoletim(E.o2,m.id,E.opt);if(r)abrirImpressao(`Medicao empreiteiro ${m.numero}a - ${o.nome}`,r.h,true)}
+function excelEmpMed(oid,mid){const o=db.obras.find(x=>x.id===oid),m=o&&empMedsDe(o).find(x=>x.id===mid);if(!m)return;const E=empOpt(o,m);excelBoletim(null,m.id,E.opt)}
 /* ---------- boletim → dados para NF (WhatsApp do contador) ---------- */
 function nfZapBol(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
   const D=dadosBol(o),C=db.config||{},un=u=>String(u||'').toUpperCase()==='M2'?'m²':String(u||'').toUpperCase()==='M3'?'m³':String(u||'').toLowerCase();
