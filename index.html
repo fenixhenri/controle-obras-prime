@@ -4317,49 +4317,50 @@ function agrBol(o,b){const C=db.config,D=dadosBol(o),EB=empBol(),ant=bolOrd(o).f
   const per=(b.inicio||b.fim)?'PERÍODO: '+(b.inicio?fdd(b.inicio):'—')+' a '+(b.fim?fdd(b.fim):'—'):'';
   const ref='REFERENTE A SERVIÇOS DA '+String(D.obra||o.nome||'').toUpperCase()+(D.local?' – '+String(D.local).toUpperCase():'');
   const unq=u=>/^m2$|^m²$/i.test(String(u||''))?'M²':/^m3$|^m³$/i.test(String(u||''))?'M³':String(u||'').toUpperCase();
-  return{C,D,EB,L,T,nm,curto,per,ref,unq}}
+  const vb=x=>r2(soma(o.itens,i=>(+x.qtds[i.id]||0)*(+i.preco||0)));
+  const hist=bolOrd(o).filter(x=>(x.numero||0)<=b.numero).map(x=>({n:x.numero,desc:x.desc||'',per:periodoTxt(x),v:vb(x),st:x.status==='Recebido'?('RECEBIDO'+(x.recebidoEm?' EM '+fdd(x.recebidoEm):'')):'PENDENTE',rec:x.status==='Recebido'}));
+  return{C,D,EB,L,T,nm,curto,per,ref,unq,hist}}
 function htmlBoletim(o,bid){const b=o.boletins.find(x=>x.id===bid);if(!b)return null;const A=agrBol(o,b),{C,D,EB,L,T}=A;
   const lg=$('logoPrime')?$('logoPrime').src:'';
   const OR='#E46C0A',VE='#EBF1DE',AZ='#92CDDC',CI='#D9D9D9',AM='#FFFF00';
   const n2=v=>(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const pc=v=>((+v||0)*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
   const rs=v=>`<div style="display:flex;justify-content:space-between;gap:3px"><span>R$</span><span>${Math.abs(+v||0)<0.005?'-':n2(v)}</span></div>`;
-  const c=(t,st,cs,rs_)=>`<td${cs>1?` colspan="${cs}"`:''}${rs_>1?` rowspan="${rs_}"`:''} style="border:1px solid #000;padding:2px 3px;background:#fff;white-space:nowrap;${st||''}">${t==null?'':t}</td>`;
+  const c=(t,st,cs,rs_)=>`<td${cs>1?` colspan="${cs}"`:''}${rs_>1?` rowspan="${rs_}"`:''} style="border:1px solid #000;padding:5px 3px;background:#fff;color:#000;white-space:nowrap;${st||''}">${t==null?'':t}</td>`;
   const B='font-weight:bold;',CE='text-align:center;',RI='text-align:right;';
-  const hd=(t,bg)=>c(t,B+CE+'font-size:7.5px;line-height:1.15;white-space:normal;background:'+bg);
+  const hd=(t,bg)=>c(t,B+CE+'font-size:9.5px;line-height:1.15;white-space:normal;background:'+bg);
   const lin=L.map(x=>`<tr>${c(x.n,CE)}${c(esc(x.s),B+'white-space:normal;line-height:1.15')}${c(A.unq(x.un),CE)}${c(n2(x.q),CE)}${c(rs(x.pu))}${c(rs(x.pt))}
     ${c(x.qa?n2(x.qa):'',RI)}${c(pc(x.pa),CE)}${c(rs(x.va))}
     ${c(n2(x.qp),RI+B+'background:'+AZ)}${c(pc(x.pp),CE+'background:'+AZ)}${c(n2(x.vp),CE+'background:'+AZ)}
     ${c(n2(x.ac),RI+'background:'+CI)}${c(pc(x.pac),CE+'background:'+CI)}${c(rs(x.vac),'background:'+CI)}
     ${c(n2(x.sal),RI+'background:'+AM)}${c(pc(x.ps),CE+'background:'+AM)}${c(n2(x.vs),CE+'background:'+AM)}</tr>`).join('');
-  const h=`<div style="font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000">
-  <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5px">
+  const h=`<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
+  <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px">
   <colgroup><col style="width:2.6%"><col style="width:15%"><col style="width:3.2%"><col style="width:5.2%"><col style="width:6.4%"><col style="width:7.6%">${'<col style="width:4.4%"><col style="width:5.4%"><col style="width:6.7%">'.repeat(4)}</colgroup>
-  <tr>${c(esc(String(D.contratante||'').toUpperCase()),B+CE+'font-size:14px;padding:4px',6)}${c(A.curto?'BOLETIM DE MEDIÇÃO - '+esc(A.curto):'BOLETIM DE MEDIÇÃO',B+'font-size:15px;color:#fff;background:'+OR+';padding:3px 14px',12)}</tr>
-  <tr>${c('DADOS DA CONTRATADA',B+CE+'font-size:12px;border-bottom:0',6)}${c(`<div style="display:flex;align-items:center;gap:14px">${lg?`<img src="${lg}" alt="" style="width:46px;height:46px;object-fit:contain">`:''}<b style="font-size:11px">${esc(A.ref)}</b></div>`,'padding:4px 14px;white-space:normal',12,4)}</tr>
+  <tr>${c(esc(String(D.contratante||'').toUpperCase()),B+CE+'font-size:19px;padding:7px',6)}${c(A.curto?'BOLETIM DE MEDIÇÃO - '+esc(A.curto):'BOLETIM DE MEDIÇÃO',B+'font-size:21px;color:#fff;background:'+OR+';padding:6px 14px',12)}</tr>
+  <tr>${c('DADOS DA CONTRATADA',B+CE+'font-size:16px;border-bottom:0',6)}${c(`<div style="display:flex;align-items:center;gap:14px">${lg?`<img src="${lg}" alt="" style="width:64px;height:64px;object-fit:contain">`:''}<b style="font-size:15px">${esc(A.ref)}</b></div>`,'padding:4px 14px;white-space:normal',12,4)}</tr>
   <tr>${c('<b>EMPRESA:</b> '+esc(String(EB||'').toUpperCase()),'border-top:0;border-bottom:0',6)}</tr>
   <tr>${c('<b>CPF/CNPJ:</b> '+esc(C.cnpj||''),'border-top:0;border-bottom:0',6)}</tr>
   <tr>${c('<b>ENDEREÇO:</b> '+esc(C.bolEndereco||C.endereco||''),'border-top:0;border-bottom:0',6)}</tr>
   <tr>${c('<b>SÓCIO PROPRIETÁRIO:</b> '+esc(C.bolSocio||''),'border-top:0',6)}${c('','background:'+OR,5)}${c(esc(A.nm),B+'color:#fff;background:'+OR,3)}${c('PRAZO:',B+RI+'color:#fff;background:'+OR,2)}${c(esc(D.prazo||0),B+CE+'color:#fff;background:'+OR)}${c('Dias',B+CE+'color:#fff;background:'+OR)}</tr>
   <tr>${c('','background:'+OR,6)}${c('',null,6)}${c(esc(A.per),B,6)}</tr>
-  <tr>${c('QUADRO DE QUANTIDADE E PREÇOS DO CONTRATO',B+CE+'font-size:10px;background:'+VE,6)}${c('Acumulado Anterior',B+CE+'background:'+VE,3)}${c('Período de Execução',B+CE+'background:'+AZ,3)}${c('Acumulado Atual',B+CE+'background:'+CI,3)}${c('Saldo Contratual Remanescente',B+CE+'white-space:normal;background:'+AM,3)}</tr>
+  <tr>${c('QUADRO DE QUANTIDADE E PREÇOS DO CONTRATO',B+CE+'font-size:12.5px;background:'+VE,6)}${c('Acumulado Anterior',B+CE+'background:'+VE,3)}${c('Período de Execução',B+CE+'background:'+AZ,3)}${c('Acumulado Atual',B+CE+'background:'+CI,3)}${c('Saldo Contratual Remanescente',B+CE+'white-space:normal;background:'+AM,3)}</tr>
   <tr>${hd('Item',VE)}${hd('SERVIÇOS',VE)}${hd('UN',VE)}${hd('QTDE',VE)}${hd('Preço Unit.<br>(R$)',VE)}${hd('Preço Total<br>(R$)',VE)}${hd('QTDE',VE)}${hd('Executado<br>(%)',VE)}${hd('Valor Total<br>(R$)',VE)}${hd('QTDE',AZ)}${hd('Executado<br>(%)',AZ)}${hd('Valor Total<br>(R$)',AZ)}${hd('QTDE',CI)}${hd('Executado<br>(%)',CI)}${hd('Valor Total<br>(R$)',CI)}${hd('QTDE',AM)}${hd('(%)',AM)}${hd('Valor Total<br>(R$)',AM)}</tr>
   ${lin}
   <tr>${c('',null,5)}${c(n2(T.pt),B+CE)}${c('TOTAL',B+CE,2)}${c(n2(T.va),B+RI+'color:#e00')}${c('TOTAL',B+CE+'background:'+AZ,2)}${c(rs(T.vp),B+'background:'+AZ)}${c('TOTAL',B+CE+'background:'+CI,2)}${c(n2(T.vac),B+RI+'background:'+CI)}${c('TOTAL',B+CE+'background:'+AM,2)}${c(rs(T.vs),B+'color:#e00;background:'+AM)}</tr>
-  <tr style="height:74px">${c(`<b>DADOS BANCÁRIOS</b><br>Banco / Agência: ${esc(C.banco||'—')}<br>Conta: ${esc(C.conta||'—')}${C.pix?'<br>PIX: '+esc(C.pix):''}`,'vertical-align:top;line-height:1.5;white-space:normal',6)}${c(`<div style="display:flex;gap:40px;text-align:center;padding:26px 20px 0"><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(EB||'').toUpperCase())}</b><br>Contratada</div><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(D.contratante||'').toUpperCase())}</b><br>Contratante</div></div>`,'vertical-align:top;white-space:normal',12)}</tr>
+  <tr style="height:110px">${c(`<b>DADOS BANCÁRIOS</b><br>Banco / Agência: ${esc(C.banco||'—')}<br>Conta: ${esc(C.conta||'—')}${C.pix?'<br>PIX: '+esc(C.pix):''}`,'vertical-align:top;line-height:1.5;white-space:normal',6)}${c(`<div style="display:flex;gap:40px;text-align:center;padding:48px 20px 0"><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(EB||'').toUpperCase())}</b><br>Contratada</div><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(D.contratante||'').toUpperCase())}</b><br>Contratante</div></div>`,'vertical-align:top;white-space:normal',12)}</tr>
   </table>
-  <table style="width:34%;border-collapse:collapse;margin-top:18px;font-size:8px">
-  <tr>${c('LEGENDA DE CORES',B+CE,2)}</tr>
-  <tr>${c('','width:12%;background:'+AZ)}${c('MEDIDO NO PERÍODO',B+CE)}</tr>
-  <tr>${c('','background:'+CI)}${c('ACUMULADO NO PERÍODO',B+CE)}</tr>
-  <tr>${c('','background:'+AM)}${c('SALDO DE MEDIÇÃO',B+CE)}</tr>
+  <table style="width:62%;border-collapse:collapse;margin-top:16px;font-size:11.5px">
+  <tr>${c('HISTÓRICO DE MEDIÇÕES',B+CE+'background:'+VE,4)}</tr>
+  <tr>${hd('MEDIÇÃO',VE)}${hd('PERÍODO',VE)}${hd('VALOR (R$)',VE)}${hd('SITUAÇÃO',VE)}</tr>
+  ${A.hist.map(x=>`<tr>${c(String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+esc(x.desc):''),B)}${c(esc(x.per),CE)}${c(rs(x.v))}${c(x.st,B+CE+'color:'+(x.rec?'#0a7a2f':'#c00'))}</tr>`).join('')}
   </table></div>`;
   return{t:`Boletim ${b.numero}a medicao - ${D.obra}`,h}}
 async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
   const A=agrBol(o,b),{C,D,EB,L,T}=A,X=DOCX.X,N=18;
   /* estilos montados sob demanda */
   const FONTS=[],FILLS=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],XF=[],KS={};
-  const fontId=(b_,sz,cor)=>{const k=`<font>${b_?'<b/>':''}<sz val="${sz||9}"/><color rgb="FF${cor||'000000'}"/><name val="Arial"/></font>`;let i=FONTS.indexOf(k);if(i<0){FONTS.push(k);i=FONTS.length-1}return i};
+  const fontId=(b_,sz,cor)=>{const k=`<font>${b_?'<b/>':''}<sz val="${(sz||9)+1}"/><color rgb="FF${cor||'000000'}"/><name val="Arial"/></font>`;let i=FONTS.indexOf(k);if(i<0){FONTS.push(k);i=FONTS.length-1}return i};
   const fillId=cor=>{if(!cor)return 0;const k=`<fill><patternFill patternType="solid"><fgColor rgb="FF${cor}"/><bgColor indexed="64"/></patternFill></fill>`;let i=FILLS.indexOf(k);if(i<0){FILLS.push(k);i=FILLS.length-1}return i};
   fontId(0,9);XF.push('<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>');
   const st=o_=>{const k=JSON.stringify(o_);if(KS[k]!=null)return KS[k];const f=fontId(o_.b,o_.sz,o_.cor),fi=fillId(o_.bg),bo=o_.nb?0:1,nf=o_.nf||0;
@@ -4370,7 +4371,7 @@ async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o
   const box=(r,c1,c2,v,s)=>{put(r,c1,v,s);mg(r,c1,r,c2,s)};
   const rich=runs=>({rich:runs});
   /* cabeçalho */
-  box(0,0,5,String(D.contratante||'').toUpperCase(),st({b:1,sz:13,h:'center'}));box(0,6,17,A.curto?'BOLETIM DE MEDIÇÃO - '+A.curto:'BOLETIM DE MEDIÇÃO',st({b:1,sz:14,cor:'FFFFFF',bg:OR,h:'left'}));H[0]=24;
+  box(0,0,5,String(D.contratante||'').toUpperCase(),st({b:1,sz:13,h:'center'}));box(0,6,17,A.curto?'BOLETIM DE MEDIÇÃO - '+A.curto:'BOLETIM DE MEDIÇÃO',st({b:1,sz:14,cor:'FFFFFF',bg:OR,h:'left'}));H[0]=28;
   box(1,0,5,'DADOS DA CONTRATADA',st({b:1,sz:11,h:'center'}));
   put(1,6,A.ref,st({b:1,sz:10,h:'left',w:1}));mg(1,6,4,17,st({b:1,sz:10,h:'left',w:1}));
   const lb=(t,v)=>rich([{t,b:1,sz:9},{t:' '+(v||''),sz:9}]);
@@ -4380,15 +4381,15 @@ async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o
   box(5,0,5,lb('SÓCIO PROPRIETÁRIO:',C.bolSocio||''),st({h:'left'}));
   const so=st({b:1,cor:'FFFFFF',bg:OR,h:'left'});box(5,6,10,'',so);box(5,11,13,A.nm,so);box(5,14,15,'PRAZO:',st({b:1,cor:'FFFFFF',bg:OR,h:'right'}));put(5,16,+D.prazo||0,st({b:1,cor:'FFFFFF',bg:OR,h:'center'}));put(5,17,'Dias',st({b:1,cor:'FFFFFF',bg:OR,h:'center'}));
   box(6,0,5,'',st({bg:OR}));box(6,6,11,'',st({}));box(6,12,17,A.per,st({b:1,h:'left'}));
-  for(let r=1;r<=6;r++)H[r]=r===1?20:15;
+  for(let r=1;r<=6;r++)H[r]=r===1?22:17;
   /* cabeçalho da planilha */
   box(7,0,5,'QUADRO DE QUANTIDADE E PREÇOS DO CONTRATO',st({b:1,sz:10,bg:VE,h:'center'}));
-  [['Acumulado Anterior',VE],['Período de Execução',AZ],['Acumulado Atual',CI],['Saldo Contratual Remanescente',AM]].forEach(([t,cor],k)=>box(7,6+k*3,8+k*3,t,st({b:1,bg:cor,h:'center'})));H[7]=16;
+  [['Acumulado Anterior',VE],['Período de Execução',AZ],['Acumulado Atual',CI],['Saldo Contratual Remanescente',AM]].forEach(([t,cor],k)=>box(7,6+k*3,8+k*3,t,st({b:1,bg:cor,h:'center'})));H[7]=19;
   const hs=cor=>st({b:1,sz:8,bg:cor,h:'center',w:1});
   ['Item','SERVIÇOS','UN','QTDE','Preço Unit.\n(R$)','Preço Total\n(R$)'].forEach((t,c)=>put(8,c,t,hs(VE)));
-  [VE,AZ,CI,AM].forEach((cor,k)=>{const c0=6+k*3;put(8,c0,'QTDE',hs(cor));put(8,c0+1,k===3?'(%)':'Executado\n(%)',hs(cor));put(8,c0+2,'Valor Total\n(R$)',hs(cor))});H[8]=26;
+  [VE,AZ,CI,AM].forEach((cor,k)=>{const c0=6+k*3;put(8,c0,'QTDE',hs(cor));put(8,c0+1,k===3?'(%)':'Executado\n(%)',hs(cor));put(8,c0+2,'Valor Total\n(R$)',hs(cor))});H[8]=30;
   let r=9;
-  L.forEach(x=>{H[r]=String(x.s||'').length>34?26:15;
+  L.forEach(x=>{H[r]=String(x.s||'').length>30?30:19;
     put(r,0,x.n,st({h:'center'}));put(r,1,x.s,st({b:1,h:'left',w:1}));put(r,2,A.unq(x.un),st({h:'center'}));put(r,3,x.q,st({nf:NUM,h:'center'}));put(r,4,x.pu,st({nf:RS}));put(r,5,x.pt,st({nf:RS}));
     put(r,6,x.qa||'',st({nf:NUM,h:'right'}));put(r,7,x.pa,st({nf:PCT,h:'center'}));put(r,8,x.va,st({nf:RS}));
     put(r,9,x.qp,st({b:1,nf:NUM,h:'right',bg:AZ}));put(r,10,x.pp,st({nf:PCT,h:'center',bg:AZ}));put(r,11,x.vp,st({nf:NUM,h:'center',bg:AZ}));
@@ -4406,14 +4407,16 @@ async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o
   const sa=st({v:'bottom',h:'center',w:1});
   put(r,6,rich([{t:'______________________________\n',sz:9},{t:String(EB||'').toUpperCase()+'\n',b:1,sz:9},{t:'Contratada',sz:9}]),sa);mg(r,6,r,11,sa);
   put(r,12,rich([{t:'______________________________\n',sz:9},{t:String(D.contratante||'').toUpperCase()+'\n',b:1,sz:9},{t:'Contratante',sz:9}]),sa);mg(r,12,r,17,sa);H[r]=66;
-  /* legenda */
-  const rl=r+3;box(rl,0,1,'LEGENDA DE CORES',st({b:1,sz:8,h:'center'}));
-  [[AZ,'MEDIDO NO PERÍODO'],[CI,'ACUMULADO NO PERÍODO'],[AM,'SALDO DE MEDIÇÃO']].forEach(([cor,t],k)=>{put(rl+1+k,0,'',st({bg:cor}));put(rl+1+k,1,t,st({b:1,sz:8,h:'center'}))});
-  const ultima=rl+3;
-  const wid=[5,34,5.5,9.5,11.5,13,9,9.5,12,9,9.5,12,9,9.5,12,9,9.5,12];
+  /* histórico de medições */
+  const rl=r+2;box(rl,0,8,'HISTÓRICO DE MEDIÇÕES',st({b:1,sz:10,bg:VE,h:'center'}));
+  put(rl+1,0,'MEDIÇÃO',hs(VE));mg(rl+1,0,rl+1,1,hs(VE));box(rl+1,2,4,'PERÍODO',hs(VE));put(rl+1,5,'VALOR (R$)',hs(VE));box(rl+1,6,8,'SITUAÇÃO',hs(VE));H[rl]=18;H[rl+1]=18;
+  A.hist.forEach((x,k)=>{const rr=rl+2+k;H[rr]=18;box(rr,0,1,String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+x.desc:''),st({b:1,h:'left'}));box(rr,2,4,x.per,st({h:'center'}));put(rr,5,x.v,st({nf:RS}));box(rr,6,8,x.st,st({b:1,h:'center',cor:x.rec?'0A7A2F':'CC0000'}))});
+  const ultima0=rl+1+A.hist.length;
+  const ultima=ultima0;
+  const wid=[5,36,6,10.5,12.5,14,10,10.5,13,10,10.5,13,10,10.5,13,10,10.5,13];
   const cel=(rr,c,x)=>{const ref=colL(c)+(rr+1),s=` s="${x.s||0}"`;if(x.v==null||x.v==='')return `<c r="${ref}"${s}/>`;
     if(typeof x.v==='number')return `<c r="${ref}"${s}><v>${x.v}</v></c>`;
-    if(x.v&&x.v.rich)return `<c r="${ref}"${s} t="inlineStr"><is>${x.v.rich.map(u=>`<r><rPr>${u.b?'<b/>':''}<sz val="${u.sz||9}"/><color rgb="FF${u.cor||'000000'}"/><rFont val="Arial"/></rPr><t xml:space="preserve">${X(u.t)}</t></r>`).join('')}</is></c>`;
+    if(x.v&&x.v.rich)return `<c r="${ref}"${s} t="inlineStr"><is>${x.v.rich.map(u=>`<r><rPr>${u.b?'<b/>':''}<sz val="${(u.sz||9)+1}"/><color rgb="FF${u.cor||'000000'}"/><rFont val="Arial"/></rPr><t xml:space="preserve">${X(u.t)}</t></r>`).join('')}</is></c>`;
     return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${X(x.v)}</t></is></c>`};
   const rows=Object.keys(R).map(Number).sort((a,b_)=>a-b_).map(rr=>`<row r="${rr+1}"${H[rr]?` ht="${H[rr]}" customHeight="1"`:''}>${Object.keys(R[rr]).map(Number).sort((a,b_)=>a-b_).map(c=>cel(rr,c,R[rr][c])).join('')}</row>`).join('');
   const lg=$('logoPrime')?$('logoPrime').src:'',temLogo=lg.startsWith('data:image/png')||lg.startsWith('data:image/jpeg');const lext=/png/.test(lg.slice(0,20))?'png':'jpeg';
