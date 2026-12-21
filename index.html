@@ -4326,7 +4326,7 @@ function htmlBoletim(o,bid){const b=o.boletins.find(x=>x.id===bid);if(!b)return 
   const n2=v=>(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const pc=v=>((+v||0)*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
   const rs=v=>`<div style="display:flex;justify-content:space-between;gap:3px"><span>R$</span><span>${Math.abs(+v||0)<0.005?'-':n2(v)}</span></div>`;
-  const c=(t,st,cs,rs_)=>`<td${cs>1?` colspan="${cs}"`:''}${rs_>1?` rowspan="${rs_}"`:''} style="border:1px solid #000;padding:5px 3px;background:#fff;color:#000;white-space:nowrap;${st||''}">${t==null?'':t}</td>`;
+  const c=(t,st,cs,rs_)=>`<td${cs>1?` colspan="${cs}"`:''}${rs_>1?` rowspan="${rs_}"`:''} style="border:1px solid #000;padding:4px 3px;background:#fff;color:#000;white-space:nowrap;${st||''}">${t==null?'':t}</td>`;
   const B='font-weight:bold;',CE='text-align:center;',RI='text-align:right;';
   const hd=(t,bg)=>c(t,B+CE+'font-size:9.5px;line-height:1.15;white-space:normal;background:'+bg);
   const lin=L.map(x=>`<tr>${c(x.n,CE)}${c(esc(x.s),B+'white-space:normal;line-height:1.15')}${c(A.unq(x.un),CE)}${c(n2(x.q),CE)}${c(rs(x.pu))}${c(rs(x.pt))}
@@ -4334,7 +4334,7 @@ function htmlBoletim(o,bid){const b=o.boletins.find(x=>x.id===bid);if(!b)return 
     ${c(n2(x.qp),RI+B+'background:'+AZ)}${c(pc(x.pp),CE+'background:'+AZ)}${c(n2(x.vp),CE+'background:'+AZ)}
     ${c(n2(x.ac),RI+'background:'+CI)}${c(pc(x.pac),CE+'background:'+CI)}${c(rs(x.vac),'background:'+CI)}
     ${c(n2(x.sal),RI+'background:'+AM)}${c(pc(x.ps),CE+'background:'+AM)}${c(n2(x.vs),CE+'background:'+AM)}</tr>`).join('');
-  const h=`<style>@media print{#rel .bol-agr{width:1180px;zoom:.6}#rel .bol-agr .tw{overflow:visible}}#rel .bol-agr .tw{break-inside:avoid;page-break-inside:avoid}</style><div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
+  const h=`<div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
   <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px">
   <colgroup><col style="width:2.6%"><col style="width:15%"><col style="width:3.2%"><col style="width:5.2%"><col style="width:6.4%"><col style="width:7.6%">${'<col style="width:4.4%"><col style="width:5.4%"><col style="width:6.7%">'.repeat(4)}</colgroup>
   <tr>${c(esc(String(D.contratante||'').toUpperCase()),B+CE+'font-size:19px;padding:7px',6)}${c(A.curto?'BOLETIM DE MEDIÇÃO - '+esc(A.curto):'BOLETIM DE MEDIÇÃO',B+'font-size:21px;color:#fff;background:'+OR+';padding:6px 14px',12)}</tr>
@@ -4348,12 +4348,8 @@ function htmlBoletim(o,bid){const b=o.boletins.find(x=>x.id===bid);if(!b)return 
   <tr>${hd('Item',VE)}${hd('SERVIÇOS',VE)}${hd('UN',VE)}${hd('QTDE',VE)}${hd('Preço Unit.<br>(R$)',VE)}${hd('Preço Total<br>(R$)',VE)}${hd('QTDE',VE)}${hd('Executado<br>(%)',VE)}${hd('Valor Total<br>(R$)',VE)}${hd('QTDE',AZ)}${hd('Executado<br>(%)',AZ)}${hd('Valor Total<br>(R$)',AZ)}${hd('QTDE',CI)}${hd('Executado<br>(%)',CI)}${hd('Valor Total<br>(R$)',CI)}${hd('QTDE',AM)}${hd('(%)',AM)}${hd('Valor Total<br>(R$)',AM)}</tr>
   ${lin}
   <tr>${c('',null,5)}${c(n2(T.pt),B+CE)}${c('TOTAL',B+CE,2)}${c(n2(T.va),B+RI+'color:#e00')}${c('TOTAL',B+CE+'background:'+AZ,2)}${c(rs(T.vp),B+'background:'+AZ)}${c('TOTAL',B+CE+'background:'+CI,2)}${c(n2(T.vac),B+RI+'background:'+CI)}${c('TOTAL',B+CE+'background:'+AM,2)}${c(rs(T.vs),B+'color:#e00;background:'+AM)}</tr>
-  <tr style="height:110px">${c(`<b>DADOS BANCÁRIOS</b><br>Banco / Agência: ${esc(C.banco||'—')}<br>Conta: ${esc(C.conta||'—')}${C.pix?'<br>PIX: '+esc(C.pix):''}`,'vertical-align:top;line-height:1.5;white-space:normal',6)}${c(`<div style="display:flex;gap:40px;text-align:center;padding:48px 20px 0"><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(EB||'').toUpperCase())}</b><br>Contratada</div><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(D.contratante||'').toUpperCase())}</b><br>Contratante</div></div>`,'vertical-align:top;white-space:normal',12)}</tr>
+  <tr>${c(`<b>DADOS BANCÁRIOS</b><br>Banco / Agência: ${esc(C.banco||'—')}<br>Conta: ${esc(C.conta||'—')}${C.pix?'<br>PIX: '+esc(C.pix):''}`,'vertical-align:top;line-height:1.5;white-space:normal',6)}${c(`<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px"><tr>${hd('MEDIÇÃO',VE)}${hd('PERÍODO',VE)}${hd('VALOR (R$)',VE)}${hd('SITUAÇÃO',VE)}</tr>${A.hist.map(x=>`<tr>${c(String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+esc(x.desc):''),B)}${c(esc(x.per),CE)}${c(rs(x.v))}${c(x.st,B+CE+'color:'+(x.rec?'#0a7a2f':'#c00'))}</tr>`).join('')}</table><div style="display:flex;gap:40px;text-align:center;padding:30px 20px 0"><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(EB||'').toUpperCase())}</b><br>Contratada</div><div style="flex:1;border-top:1px solid #000;padding-top:3px"><b>${esc(String(D.contratante||'').toUpperCase())}</b><br>Contratante</div></div>`,'vertical-align:top;white-space:normal',12)}</tr>
   </table>
-  <table style="width:62%;border-collapse:collapse;margin-top:16px;font-size:11.5px">
-  <tr>${c('HISTÓRICO DE MEDIÇÕES',B+CE+'background:'+VE,4)}</tr>
-  <tr>${hd('MEDIÇÃO',VE)}${hd('PERÍODO',VE)}${hd('VALOR (R$)',VE)}${hd('SITUAÇÃO',VE)}</tr>
-  ${A.hist.map(x=>`<tr>${c(String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+esc(x.desc):''),B)}${c(esc(x.per),CE)}${c(rs(x.v))}${c(x.st,B+CE+'color:'+(x.rec?'#0a7a2f':'#c00'))}</tr>`).join('')}
   </table></div>`;
   return{t:`Boletim ${b.numero}a medicao - ${D.obra}`,h}}
 async function excelBoletim(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
