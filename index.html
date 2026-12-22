@@ -5145,6 +5145,31 @@ async function ler(blob){const b=new Uint8Array(await blob.arrayBuffer()),v=new 
   return out}
 return{criar,ler,te,td}})();
 
+/* ---- juntar mudança: nunca apaga o que foi feito aqui; 3 vias com a última mudança recebida como base ---- */
+function mudIgual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function mudObj(x){return x&&typeof x==='object'&&!Array.isArray(x)}
+function mudArrId(x){return Array.isArray(x)&&x.length>0&&x.every(e=>mudObj(e)&&e.id!=null)}
+function mudJ3(b,o,t,semBase,C){/* b=base (última mudança), o=aqui, t=chegando */
+  if(mudIgual(o,t))return o;
+  if(!semBase){if(mudIgual(b,o))return t;if(mudIgual(b,t))return o}
+  if(mudObj(o)&&mudObj(t)){const r={},ks=new Set([...Object.keys(o),...Object.keys(t)]),bb=mudObj(b)?b:{};
+    ks.forEach(k=>{const inO=k in o,inT=k in t,inB=k in bb;
+      if(inO&&inT)r[k]=mudJ3(bb[k],o[k],t[k],semBase||!inB,C);
+      else if(inO){if(!semBase&&inB&&mudIgual(bb[k],o[k]))return;r[k]=o[k]}
+      else{if(!semBase&&inB&&mudIgual(bb[k],t[k]))return;r[k]=t[k]}});return r}
+  const aO=Array.isArray(o)&&(mudArrId(o)||o.length===0),aT=Array.isArray(t)&&(mudArrId(t)||t.length===0);
+  if(aO&&aT&&(o.length||t.length)){const mb={};(Array.isArray(b)?b:[]).forEach(e=>{if(mudObj(e)&&e.id!=null)mb[e.id]=e});const mt={};t.forEach(e=>mt[e.id]=e);const vistos=new Set(),r=[];
+    o.forEach(e=>{vistos.add(e.id);const tb=mb[e.id];if(e.id in mt){r.push(mudJ3(tb,e,mt[e.id],semBase||!tb,C))}else{if(!semBase&&tb&&mudIgual(tb,e)){C.apagadosLa++;return}r.push(e)}});
+    t.forEach(e=>{if(vistos.has(e.id))return;const tb=mb[e.id];if(!semBase&&tb&&mudIgual(tb,e)){return}r.push(e);C.novos++});return r}
+  C.conflitos++;return o}
+function mudJuntar(atual,imp,base){const C={novos:0,apagadosLa:0,conflitos:0},docs={},apagar=[],semBaseGeral=!Object.keys(base).length;
+  const paths=new Set([...Object.keys(atual),...Object.keys(imp)]);
+  paths.forEach(p=>{const a=atual[p],t=imp[p],b=base[p],inA=p in atual,inT=p in imp,inB=p in base;
+    if(inA&&inT){const r=mudJ3(b,a,t,semBaseGeral||!inB,C);if(!mudIgual(r,a))docs[p]=r}
+    else if(inT){if(!semBaseGeral&&inB&&mudIgual(b,t))return;docs[p]=t;C.novos++}
+    else{if(!semBaseGeral&&inB&&mudIgual(b,a)){apagar.push(p);C.apagadosLa++}}});
+  const partes=[];if(C.novos)partes.push(C.novos+' item(ns) novo(s)');if(C.apagadosLa)partes.push(C.apagadosLa+' apagado(s) lá');if(C.conflitos)partes.push(C.conflitos+' mexido(s) dos dois lados (ficou o daqui)');
+  return{docs,apagar,resumo:partes.join(', ')}}
 async function receberMudanca(inp){const fs=[...inp.files];inp.value='';if(!fs.length)return;const E=window.ctaEmpresa||{};
   if(E.papel!=='dono'){aviso('Só o dono pode receber a mudança.');return}
   const st=document.createElement('div');st.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.75);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -5153,17 +5178,27 @@ async function receberMudanca(inp){const fs=[...inp.files];inp.value='';if(!fs.l
   try{const entradas=[];for(const f of fs){const L=await ZIPX.ler(f);entradas.push(...L)}
     const dj=entradas.find(x=>x.nome==='dados.json');let dados=null;if(dj){dados=JSON.parse(ZIPX.td.decode(dj.dados));if(dados.tipo!=='mudanca-controle-obras-prime')throw new Error('Este arquivo não é uma mudança do Controle de Obras.')}
     const arqs=entradas.filter(x=>x.nome.startsWith('arquivos/'));
-    if(dados&&!await confirmar('🚚 Receber mudança',`Vai trazer ${Object.keys(dados.docs).length} registros e ${dados.incremental?arqs.length+' arquivo(s) novo(s) (os antigos já estão aqui)':arqs.length+' de '+dados.arquivos.length+' arquivos'} para cá. Os dados atuais deste programa serão substituídos pelos da versão antiga. Continuar?`,'Receber',true))return;
+    if(dados&&!await confirmar('🚚 Receber mudança',`Vai trazer ${Object.keys(dados.docs).length} registros e ${dados.incremental?arqs.length+' arquivo(s) novo(s) (os antigos já estão aqui)':arqs.length+' de '+dados.arquivos.length+' arquivos'} para cá e JUNTAR com o que já está aqui. Nada lançado ou editado aqui no aplicativo será apagado: o que mudou só lá entra, o que mudou só aqui fica, e se o mesmo item foi mexido dos dois lados vale o que está aqui. Continuar?`,'Juntar',false))return;
     document.body.appendChild(st);const sb=window.ctaSb,emp=E.id;
     let tipos={};if(dados)dados.arquivos.forEach(a=>tipos[a.id]=a.tipo);entradas.filter(x=>x.nome==='tipos.json').forEach(x=>{try{Object.assign(tipos,JSON.parse(ZIPX.td.decode(x.dados)))}catch(e){}});
     let ok=0,falha=0;for(let i=0;i<arqs.length;i++){const a=arqs[i],id=a.nome.slice(9);txt(`Enviando arquivos ${i+1} de ${arqs.length}…`);
       const tp=tipos[id]||'application/octet-stream';const{error}=await sb.storage.from('arquivos').upload(emp+'/'+id,new Blob([a.dados],{type:tp}),{contentType:tp,upsert:false});if(error&&!/exist|duplicate|409/i.test((error.message||'')+(error.statusCode||'')+(error.error||'')))falha++;else ok++}
     if(dados){txt('Gravando os dados…');const ids=dados.arquivos.map(a=>a.id);const re=ids.length?new RegExp('("|/_blob/)('+ids.join('|')+')(?=["?#])','g'):null;
       const linhas=Object.entries(dados.docs).map(([path,d])=>{let t=JSON.stringify(d);if(re)t=t.replace(re,(m,p,id)=>p==='"'?'"'+emp+'/'+id:window.BLOB+emp+'/'+id);return{empresa_id:emp,path,data:JSON.parse(t),atualizado_em:new Date().toISOString()}});
-      const antigos=await sb.from('docs').select('path').eq('empresa_id',emp);const novos=new Set(linhas.map(l=>l.path));
-      for(const r of (antigos.data||[]))if(!novos.has(r.path))await sb.from('docs').delete().eq('empresa_id',emp).eq('path',r.path);
-      for(let i=0;i<linhas.length;i+=20){txt(`Gravando os dados ${Math.min(i+20,linhas.length)} de ${linhas.length}…`);const{error}=await sb.from('docs').upsert(linhas.slice(i,i+20));if(error)throw error}}
-    st.remove();await confirmar('✅ Mudança recebida',` ${dados?Object.keys(dados.docs).length+' registros e ':''}${ok} arquivos enviados${falha?` (${falha} falharam)`:''}.${dados&&dados.partes>1&&fs.length<dados.partes?` Faltam partes: escolha também as outras partes do .zip.`:''}`,'OK');location.reload()
+      txt('Comparando com o que já está aqui…');
+      const todos=[];for(let f=0;;f+=1000){const{data,error}=await sb.from('docs').select('path,data,atualizado_em').eq('empresa_id',emp).range(f,f+999);if(error)throw error;todos.push(...(data||[]));if(!data||data.length<1000)break}
+      const atual={},base={};todos.forEach(r=>{if(r.path.startsWith('_base/'))base[r.path.slice(6)]=r.data;else atual[r.path]=r.data});
+      if(!Object.keys(base).length){/* primeira vez juntando: o que não foi mexido aqui desde a última mudança (mesmo horário de gravação) vira a base */
+        const cont={};todos.forEach(r=>{const m=String(r.atualizado_em||'').slice(0,16);if(m)cont[m]=(cont[m]||0)+1});const mm=Object.entries(cont).sort((a,b)=>b[1]-a[1])[0];
+        if(mm&&mm[1]>=5){const lim=new Date(new Date(mm[0]+':00Z').getTime()+10*60000).toISOString();todos.forEach(r=>{if(!r.path.startsWith('_base/')&&String(r.atualizado_em||'')<=lim)base[r.path]=r.data})}}
+      const imp={};linhas.forEach(l=>imp[l.path]=l.data);
+      const R=mudJuntar(atual,imp,base),agora=new Date().toISOString();
+      const grava=[...Object.entries(R.docs).map(([path,data])=>({empresa_id:emp,path,data,atualizado_em:agora})),...Object.entries(imp).map(([path,data])=>({empresa_id:emp,path:'_base/'+path,data,atualizado_em:agora}))];
+      for(const pth of R.apagar)await sb.from('docs').delete().eq('empresa_id',emp).eq('path',pth);
+      for(const pth of Object.keys(base))if(!(pth in imp))await sb.from('docs').delete().eq('empresa_id',emp).eq('path','_base/'+pth);
+      for(let i=0;i<grava.length;i+=20){txt(`Gravando os dados ${Math.min(i+20,grava.length)} de ${grava.length}…`);const{error}=await sb.from('docs').upsert(grava.slice(i,i+20));if(error)throw error}
+      window.__mudResumo=R.resumo}
+    st.remove();await confirmar('✅ Mudança juntada',`${window.__mudResumo?window.__mudResumo+' · ':''}${dados?Object.keys(dados.docs).length+' registros conferidos e ':''}${ok} arquivos enviados${falha?` (${falha} falharam)`:''}.${dados&&dados.partes>1&&fs.length<dados.partes?` Faltam partes: escolha também as outras partes do .zip.`:''}`,'OK');location.reload()
   }catch(e){st.remove();aviso('Não foi possível receber a mudança: '+(e.message||e))}}
 
 let _instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_instEv=e});
