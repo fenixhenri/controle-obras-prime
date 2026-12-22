@@ -4387,7 +4387,7 @@ async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras
   ['Item','SERVIÇOS','UN','QTDE','Preço Unit.\n(R$)','Preço Total\n(R$)'].forEach((t,c)=>put(8,c,t,hs(VE)));
   [VE,AZ,CI,AM].forEach((cor,k)=>{const c0=6+k*3;put(8,c0,'QTDE',hs(cor));put(8,c0+1,k===3?'(%)':'Executado\n(%)',hs(cor));put(8,c0+2,'Valor Total\n(R$)',hs(cor))});H[8]=30;
   let r=9;
-  L.forEach(x=>{H[r]=String(x.s||'').length>30?30:19;
+  const nLx=L.length,rhx=nLx<=3?36:nLx<=5?24:0;L.forEach(x=>{H[r]=Math.max(String(x.s||'').length>30?30:19,rhx);
     put(r,0,x.n,st({h:'center'}));put(r,1,x.s,st({b:1,h:'left',w:1}));put(r,2,A.unq(x.un),st({h:'center'}));put(r,3,x.q,st({nf:NUM,h:'center'}));put(r,4,x.pu,st({nf:RS}));put(r,5,x.pt,st({nf:RS}));
     put(r,6,x.qa||'',st({nf:NUM,h:'right'}));put(r,7,x.pa,st({nf:PCT,h:'center'}));put(r,8,x.va,st({nf:RS}));
     put(r,9,x.qp,st({b:1,nf:NUM,h:'right',bg:AZ}));put(r,10,x.pp,st({nf:PCT,h:'center',bg:AZ}));put(r,11,x.vp,st({nf:NUM,h:'center',bg:AZ}));
@@ -4400,17 +4400,17 @@ async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras
   box(r,12,13,'TOTAL',st({b:1,h:'center',bg:CI}));put(r,14,T.vac,st({b:1,nf:NUM,h:'right',bg:CI}));
   box(r,15,16,'TOTAL',st({b:1,h:'center',bg:AM}));put(r,17,T.vs,st({b:1,nf:RS,cor:'FF0000',bg:AM}));H[r]=17;r++;
   /* rodapé: dados bancários e assinaturas */
-  const sb=st({v:'top',h:'left',w:1});
-  put(r,0,rich([{t:'DADOS BANCÁRIOS\n',b:1,sz:9},{t:HD.banco.join('\n'),sz:9}]),sb);mg(r,0,r,5,sb);
-  const sa=st({v:'bottom',h:'center',w:1});
-  put(r,6,rich([{t:'______________________________\n',sz:9},{t:HD.assin[0][0]+'\n',b:1,sz:9},{t:HD.assin[0][1],sz:9}]),sa);mg(r,6,r,11,sa);
-  put(r,12,rich([{t:'______________________________\n',sz:9},{t:HD.assin[1][0]+'\n',b:1,sz:9},{t:HD.assin[1][1],sz:9}]),sa);mg(r,12,r,17,sa);H[r]=66;
-  if(HD.extra.length){r++;HD.extra.forEach(x=>{box(r,0,4,x[0],st({b:x[2]?1:0,h:'left'}));put(r,5,x[1],st({b:x[2]?1:0,nf:RS,cor:x[3]?x[3].replace('#',''):undefined}));H[r]=17;r++});r--}
-  /* histórico de medições */
-  const rl=r+2;box(rl,0,8,'HISTÓRICO DE MEDIÇÕES',st({b:1,sz:10,bg:VE,h:'center'}));
-  put(rl+1,0,'MEDIÇÃO',hs(VE));mg(rl+1,0,rl+1,1,hs(VE));box(rl+1,2,4,'PERÍODO',hs(VE));put(rl+1,5,'VALOR (R$)',hs(VE));box(rl+1,6,8,'SITUAÇÃO',hs(VE));H[rl]=18;H[rl+1]=18;
-  A.hist.forEach((x,k)=>{const rr=rl+2+k;H[rr]=18;box(rr,0,1,String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+x.desc:''),st({b:1,h:'left'}));box(rr,2,4,x.per,st({h:'center'}));put(rr,5,x.v,st({nf:RS}));box(rr,6,8,x.st,st({b:1,h:'center',cor:x.rec?'0A7A2F':'CC0000'}))});
-  const ultima0=rl+1+A.hist.length;
+  const sb=st({v:'top',h:'left',w:1}),sa=st({v:'bottom',h:'center',w:1});
+  const fmR=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  /* rodapé igual ao PDF: esquerda dados bancários; direita histórico + assinaturas */
+  const r0=r,nh=A.hist.length;
+  put(r0,6,'MEDIÇÃO',hs(VE));mg(r0,6,r0,7,hs(VE));box(r0,8,11,'PERÍODO',hs(VE));box(r0,12,14,'VALOR (R$)',hs(VE));box(r0,15,17,'SITUAÇÃO',hs(VE));H[r0]=18;
+  A.hist.forEach((x,k)=>{const rr=r0+1+k;H[rr]=18;box(rr,6,7,String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+x.desc:''),st({b:1,h:'left'}));box(rr,8,11,x.per,st({h:'center'}));box(rr,12,14,x.v,st({nf:RS}));box(rr,15,17,x.st,st({b:1,h:'center',cor:x.rec?'0A7A2F':'CC0000'}))});
+  const rsg=r0+1+nh;
+  put(rsg,6,rich([{t:'______________________________\n',sz:9},{t:HD.assin[0][0]+'\n',b:1,sz:9},{t:HD.assin[0][1],sz:9}]),sa);mg(rsg,6,rsg,11,sa);
+  put(rsg,12,rich([{t:'______________________________\n',sz:9},{t:HD.assin[1][0]+'\n',b:1,sz:9},{t:HD.assin[1][1],sz:9}]),sa);mg(rsg,12,rsg,17,sa);H[rsg]=nLx<=3?80:nLx<=5?70:60;
+  put(r0,0,rich([{t:'DADOS BANCÁRIOS\n',b:1,sz:9},{t:HD.banco.join('\n'),sz:9},...HD.extra.map(x=>({t:'\n'+x[0]+': '+fmR(x[1]),b:x[2]?1:0,sz:9,cor:x[3]?x[3].replace('#',''):undefined}))]),sb);mg(r0,0,rsg,5,sb);
+  const ultima0=rsg;
   const ultima=ultima0;
   const wid=[5,36,6,10.5,12.5,14,10,10.5,13,10,10.5,13,10,10.5,13,10,10.5,13];
   const cel=(rr,c,x)=>{const ref=colL(c)+(rr+1),s=` s="${x.s||0}"`;if(x.v==null||x.v==='')return `<c r="${ref}"${s}/>`;
