@@ -4525,6 +4525,20 @@ function empOpt(o,m){const e=empDe(o)||{nome:'',pix:'',banco:'',pct:50},C=db.con
   return{o2,opt:{hd,hist,obra:o2,arq:`Medicao empreiteiro ${m.numero}a - ${o.nome}`}}}
 function relEmpMed(oid,mid){const o=db.obras.find(x=>x.id===oid),m=o&&empMedsDe(o).find(x=>x.id===mid);if(!m)return;const E=empOpt(o,m),r=htmlBoletim(E.o2,m.id,E.opt);if(r)abrirImpressao(`Medicao empreiteiro ${m.numero}a - ${o.nome}`,r.h,true)}
 function excelEmpMed(oid,mid){const o=db.obras.find(x=>x.id===oid),m=o&&empMedsDe(o).find(x=>x.id===mid);if(!m)return;const E=empOpt(o,m);excelBoletim(null,m.id,E.opt)}
+
+/* PDF (Enviar PDF): o boletim sempre sai numa folha só — se passar da altura, reduz para caber */
+if(typeof gerarPDFRel==='function'&&!window.__pdfFitWrap){window.__pdfFitWrap=1;
+gerarPDFRel=async function(){await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas);await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);
+  const pais=!!relAtual.paisagem,W=pais?1123:794,box=document.createElement('div');box.style.cssText=`position:fixed;left:-20000px;top:0;width:${W}px;background:#fff`;const c=$('rel').cloneNode(true);c.removeAttribute('id');c.id='rel';c.className=pais?'paisagem':'';c.style.cssText='width:'+W+'px;max-width:none;margin:0;box-shadow:none';
+  $('rel').id='relOrig';box.appendChild(c);document.body.appendChild(box);
+  try{c.querySelectorAll('.tw').forEach(t=>t.style.overflow='visible');await Promise.all([...c.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    const cv=await window.html2canvas(c,{scale:2,backgroundColor:'#fff',useCORS:true,windowWidth:W});
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:pais?'landscape':'portrait',unit:'mm',format:'a4'}),pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=8,iw=pw-2*m,ih=ph-2*m,pxPorMm=cv.width/iw,fatia=Math.floor(ih*pxPorMm);
+    if(c.querySelector('.bol-agr')&&cv.height>fatia){const s=fatia/cv.height,w=iw*s;pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',m+(iw-w)/2,m,w,ih);return pdf.output('blob')}
+    for(let y=0,p=0;y<cv.height;y+=fatia,p++){const h=Math.min(fatia,cv.height-y),pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;const cx=pc.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,pc.width,h);cx.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(p)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.85),'JPEG',m,m,iw,h/pxPorMm)}
+    return pdf.output('blob')}
+  finally{box.remove();$('relOrig').id='rel'}}}
 /* ---------- boletim → dados para NF (WhatsApp do contador) ---------- */
 function nfZapBol(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
   const D=dadosBol(o),C=db.config||{},un=u=>String(u||'').toUpperCase()==='M2'?'m²':String(u||'').toUpperCase()==='M3'?'m³':String(u||'').toLowerCase();
