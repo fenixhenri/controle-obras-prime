@@ -4370,11 +4370,11 @@ async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras
   const R={},M=[],H={};const put=(r,c,v,s)=>{(R[r]=R[r]||{})[c]={v,s}};
   const mg=(r1,c1,r2_,c2,s)=>{if(r2_>r1||c2>c1)M.push(colL(c1)+(r1+1)+':'+colL(c2)+(r2_+1));for(let r=r1;r<=r2_;r++)for(let c=c1;c<=c2;c++)if(!(R[r]&&R[r][c]))put(r,c,'',s)};
   const box=(r,c1,c2,v,s)=>{put(r,c1,v,s);mg(r,c1,r,c2,s)};
-  const rich=runs=>({rich:runs});
+  const rich=runs=>({rich:runs});const fx=(f,v)=>({f,v:+v||0});
   /* cabeçalho */
   box(0,0,5,HD.topo,st({b:1,sz:13,h:'center'}));box(0,6,17,HD.titulo,st({b:1,sz:14,cor:'FFFFFF',bg:OR,h:'left'}));H[0]=28;
   box(1,0,5,'DADOS DA CONTRATADA',st({b:1,sz:11,h:'center'}));
-  put(1,6,A.ref,st({b:1,sz:10,h:'left',w:1}));mg(1,6,4,17,st({b:1,sz:10,h:'left',w:1}));
+  box(1,6,6,'',st({}));mg(1,6,4,6,st({}));put(1,7,A.ref,st({b:1,sz:11,h:'left',w:1}));mg(1,7,4,17,st({b:1,sz:11,h:'left',w:1}));
   const lb=(t,v)=>rich([{t,b:1,sz:9},{t:' '+(v||''),sz:9}]);
   HD.linhas.forEach((x,k)=>box(2+k,0,5,lb(x[0],x[1]),st({h:'left'})));
   const so=st({b:1,cor:'FFFFFF',bg:OR,h:'left'});box(5,6,10,'',so);box(5,11,13,A.nm,so);box(5,14,15,'PRAZO:',st({b:1,cor:'FFFFFF',bg:OR,h:'right'}));put(5,16,+D.prazo||0,st({b:1,cor:'FFFFFF',bg:OR,h:'center'}));put(5,17,'Dias',st({b:1,cor:'FFFFFF',bg:OR,h:'center'}));
@@ -4388,24 +4388,26 @@ async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras
   [VE,AZ,CI,AM].forEach((cor,k)=>{const c0=6+k*3;put(8,c0,'QTDE',hs(cor));put(8,c0+1,k===3?'(%)':'Executado\n(%)',hs(cor));put(8,c0+2,'Valor Total\n(R$)',hs(cor))});H[8]=30;
   let r=9;
   const nLx=L.length,rhx=nLx<=3?36:nLx<=5?24:0;L.forEach(x=>{H[r]=Math.max(String(x.s||'').length>30?30:19,rhx);
-    put(r,0,x.n,st({h:'center'}));put(r,1,x.s,st({b:1,h:'left',w:1}));put(r,2,A.unq(x.un),st({h:'center'}));put(r,3,x.q,st({nf:NUM,h:'center'}));put(r,4,x.pu,st({nf:RS}));put(r,5,x.pt,st({nf:RS}));
-    put(r,6,x.qa||'',st({nf:NUM,h:'right'}));put(r,7,x.pa,st({nf:PCT,h:'center'}));put(r,8,x.va,st({nf:RS}));
-    put(r,9,x.qp,st({b:1,nf:NUM,h:'right',bg:AZ}));put(r,10,x.pp,st({nf:PCT,h:'center',bg:AZ}));put(r,11,x.vp,st({nf:NUM,h:'center',bg:AZ}));
-    put(r,12,x.ac,st({nf:NUM,h:'right',bg:CI}));put(r,13,x.pac,st({nf:PCT,h:'center',bg:CI}));put(r,14,x.vac,st({nf:RS,bg:CI}));
-    put(r,15,x.sal,st({nf:NUM,h:'right',bg:AM}));put(r,16,x.ps,st({nf:PCT,h:'center',bg:AM}));put(r,17,x.vs,st({nf:NUM,h:'center',bg:AM}));r++});
+    const n_=r+1,pq=c=>`IF(D${n_}=0,0,${c}${n_}/D${n_})`;
+    put(r,0,x.n,st({h:'center'}));put(r,1,x.s,st({b:1,h:'left',w:1}));put(r,2,A.unq(x.un),st({h:'center'}));put(r,3,+x.q||0,st({nf:NUM,h:'center'}));put(r,4,+x.pu||0,st({nf:RS}));put(r,5,fx(`D${n_}*E${n_}`,x.pt),st({nf:RS}));
+    put(r,6,+x.qa||0,st({nf:NUM,h:'right'}));put(r,7,fx(pq('G'),x.pa),st({nf:PCT,h:'center'}));put(r,8,fx(`G${n_}*E${n_}`,x.va),st({nf:RS}));
+    put(r,9,+x.qp||0,st({b:1,nf:NUM,h:'right',bg:AZ}));put(r,10,fx(pq('J'),x.pp),st({nf:PCT,h:'center',bg:AZ}));put(r,11,fx(`J${n_}*E${n_}`,x.vp),st({nf:NUM,h:'center',bg:AZ}));
+    put(r,12,fx(`G${n_}+J${n_}`,x.ac),st({nf:NUM,h:'right',bg:CI}));put(r,13,fx(pq('M'),x.pac),st({nf:PCT,h:'center',bg:CI}));put(r,14,fx(`M${n_}*E${n_}`,x.vac),st({nf:RS,bg:CI}));
+    put(r,15,fx(`D${n_}-M${n_}`,x.sal),st({nf:NUM,h:'right',bg:AM}));put(r,16,fx(pq('P'),x.ps),st({nf:PCT,h:'center',bg:AM}));put(r,17,fx(`P${n_}*E${n_}`,x.vs),st({nf:NUM,h:'center',bg:AM}));r++});
+  const i1=10,i2=r,sm=c=>`SUM(${c}${i1}:${c}${i2})`,totR=r+1;
   /* total */
-  box(r,0,4,'',st({}));put(r,5,T.pt,st({b:1,nf:NUM,h:'center'}));
-  box(r,6,7,'TOTAL',st({b:1,h:'center'}));put(r,8,T.va,st({b:1,nf:NUM,h:'right',cor:'FF0000'}));
-  box(r,9,10,'TOTAL',st({b:1,h:'center',bg:AZ}));put(r,11,T.vp,st({b:1,nf:RS,bg:AZ}));
-  box(r,12,13,'TOTAL',st({b:1,h:'center',bg:CI}));put(r,14,T.vac,st({b:1,nf:NUM,h:'right',bg:CI}));
-  box(r,15,16,'TOTAL',st({b:1,h:'center',bg:AM}));put(r,17,T.vs,st({b:1,nf:RS,cor:'FF0000',bg:AM}));H[r]=17;r++;
+  box(r,0,4,'',st({}));put(r,5,fx(sm('F'),T.pt),st({b:1,nf:NUM,h:'center'}));
+  box(r,6,7,'TOTAL',st({b:1,h:'center'}));put(r,8,fx(sm('I'),T.va),st({b:1,nf:NUM,h:'right',cor:'FF0000'}));
+  box(r,9,10,'TOTAL',st({b:1,h:'center',bg:AZ}));put(r,11,fx(sm('L'),T.vp),st({b:1,nf:RS,bg:AZ}));
+  box(r,12,13,'TOTAL',st({b:1,h:'center',bg:CI}));put(r,14,fx(sm('O'),T.vac),st({b:1,nf:NUM,h:'right',bg:CI}));
+  box(r,15,16,'TOTAL',st({b:1,h:'center',bg:AM}));put(r,17,fx(sm('R'),T.vs),st({b:1,nf:RS,cor:'FF0000',bg:AM}));H[r]=17;r++;
   /* rodapé: dados bancários e assinaturas */
   const sb=st({v:'top',h:'left',w:1}),sa=st({v:'bottom',h:'center',w:1});
   const fmR=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   /* rodapé igual ao PDF: esquerda dados bancários; direita histórico + assinaturas */
   const r0=r,nh=A.hist.length;
   put(r0,6,'MEDIÇÃO',hs(VE));mg(r0,6,r0,7,hs(VE));box(r0,8,11,'PERÍODO',hs(VE));box(r0,12,14,'VALOR (R$)',hs(VE));box(r0,15,17,'SITUAÇÃO',hs(VE));H[r0]=18;
-  A.hist.forEach((x,k)=>{const rr=r0+1+k;H[rr]=18;box(rr,6,7,String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+x.desc:''),st({b:1,h:'left'}));box(rr,8,11,x.per,st({h:'center'}));box(rr,12,14,x.v,st({nf:RS}));box(rr,15,17,x.st,st({b:1,h:'center',cor:x.rec?'0A7A2F':'CC0000'}))});
+  A.hist.forEach((x,k)=>{const rr=r0+1+k;H[rr]=18;box(rr,6,7,String(x.n).padStart(2,'0')+'ª'+(x.desc?' – '+x.desc:''),st({b:1,h:'left'}));box(rr,8,11,x.per,st({h:'center'}));box(rr,12,14,x.n===b.numero?fx(`L${totR}`+(Math.abs((+T.vp||0)-(+x.v||0))>0.004?`-${((+T.vp||0)-(+x.v||0)).toFixed(2)}`:''),x.v):x.v,st({nf:RS}));box(rr,15,17,x.st,st({b:1,h:'center',cor:x.rec?'0A7A2F':'CC0000'}))});
   const rsg=r0+1+nh;
   put(rsg,6,rich([{t:'______________________________\n',sz:9},{t:HD.assin[0][0]+'\n',b:1,sz:9},{t:HD.assin[0][1],sz:9}]),sa);mg(rsg,6,rsg,11,sa);
   put(rsg,12,rich([{t:'______________________________\n',sz:9},{t:HD.assin[1][0]+'\n',b:1,sz:9},{t:HD.assin[1][1],sz:9}]),sa);mg(rsg,12,rsg,17,sa);H[rsg]=nLx<=3?80:nLx<=5?70:60;
@@ -4414,6 +4416,7 @@ async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras
   const ultima=ultima0;
   const wid=[5,36,6,10.5,12.5,14,10,10.5,13,10,10.5,13,10,10.5,13,10,10.5,13];
   const cel=(rr,c,x)=>{const ref=colL(c)+(rr+1),s=` s="${x.s||0}"`;if(x.v==null||x.v==='')return `<c r="${ref}"${s}/>`;
+    if(x.v&&x.v.f!=null)return `<c r="${ref}"${s}><f>${X(x.v.f)}</f><v>${x.v.v}</v></c>`;
     if(typeof x.v==='number')return `<c r="${ref}"${s}><v>${x.v}</v></c>`;
     if(x.v&&x.v.rich)return `<c r="${ref}"${s} t="inlineStr"><is>${x.v.rich.map(u=>`<r><rPr>${u.b?'<b/>':''}<sz val="${(u.sz||9)+1}"/><color rgb="FF${u.cor||'000000'}"/><rFont val="Arial"/></rPr><t xml:space="preserve">${X(u.t)}</t></r>`).join('')}</is></c>`;
     return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${X(x.v)}</t></is></c>`};
@@ -4425,12 +4428,12 @@ async function excelBoletim(oid,bid,opt){const o=opt&&opt.obra?opt.obra:db.obras
   const arqs=[
     {nome:'[Content_Types].xml',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${temLogo?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}</Types>`},
     {nome:'_rels/.rels',dados:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-    {nome:'xl/workbook.xml',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Medição ${b.numero}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">'Medição ${b.numero}'!$A$1:$${colL(N-1)}$${ultima+1}</definedName></definedNames></workbook>`},
+    {nome:'xl/workbook.xml',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Medição ${b.numero}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">'Medição ${b.numero}'!$A$1:$${colL(N-1)}$${ultima+1}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
     {nome:'xl/_rels/workbook.xml.rels',dados:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
     {nome:'xl/styles.xml',dados:styles},{nome:'xl/worksheets/sheet1.xml',dados:sheet}];
-  if(temLogo){const e=Math.round(0.62*360000);arqs.push({nome:'xl/worksheets/_rels/sheet1.xml.rels',dados:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'},
+  if(temLogo){const e=Math.round(1.45*360000);arqs.push({nome:'xl/worksheets/_rels/sheet1.xml.rels',dados:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'},
     {nome:'xl/drawings/_rels/drawing1.xml.rels',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.${lext}"/></Relationships>`},
-    {nome:'xl/drawings/drawing1.xml',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>15</xdr:col><xdr:colOff>190500</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>19050</xdr:rowOff></xdr:from><xdr:ext cx="${e}" cy="${e}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e}" cy="${e}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`},
+    {nome:'xl/drawings/drawing1.xml',dados:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>6</xdr:col><xdr:colOff>95250</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>76200</xdr:rowOff></xdr:from><xdr:ext cx="${e}" cy="${e}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${e}" cy="${e}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`},
     {nome:'xl/media/logo.'+lext,dados:dataUrlBytes(lg)})}
   const blob=DOCX.zip(arqs,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   const nome=((opt&&opt.arq)||('Boletim '+b.numero+'a medicao - '+D.obra)).replace(/[\\/:*?"<>|]+/g,'-')+'.xlsx';if(await baixar(nome,blob))toast('📊 Excel baixado: '+nome)}
