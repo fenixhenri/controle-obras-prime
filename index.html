@@ -4339,7 +4339,7 @@ function htmlBoletim(o,bid,opt){const b=o.boletins.find(x=>x.id===bid);if(!b)ret
     ${c(n2(x.qp),RI+B+'background:'+AZ)}${c(pc(x.pp),CE+'background:'+AZ)}${c(n2(x.vp),CE+'background:'+AZ)}
     ${c(n2(x.ac),RI+'background:'+CI)}${c(pc(x.pac),CE+'background:'+CI)}${c(rs(x.vac),'background:'+CI)}
     ${c(n2(x.sal),RI+'background:'+AM)}${c(pc(x.ps),CE+'background:'+AM)}${c(n2(x.vs),CE+'background:'+AM)}</tr>`).join('');
-  const h=`<style>@page{size:A4 portrait;margin:8mm}@media print{#rel .bol-agr{width:1180px;zoom:.615}#rel .bol-agr .tw{overflow:visible}}</style><div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
+  const h=`<div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
   <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px">
   <colgroup><col style="width:2.6%"><col style="width:15%"><col style="width:3.2%"><col style="width:5.2%"><col style="width:6.4%"><col style="width:7.6%">${'<col style="width:4.4%"><col style="width:5.4%"><col style="width:6.7%">'.repeat(4)}</colgroup>
   <tr>${c(esc(HD.topo),B+CE+'font-size:19px;padding:7px',6)}${c(esc(HD.titulo),B+'font-size:21px;color:#fff;background:'+OR+';padding:6px 14px',12)}</tr>
@@ -4539,6 +4539,13 @@ gerarPDFRel=async function(){await carregarScript('https://cdnjs.cloudflare.com/
       if(p)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',0.85),'JPEG',m,m,iw,h/pxPorMm)}
     return pdf.output('blob')}
   finally{box.remove();$('relOrig').id='rel'}}}
+
+/* boletim impresso: folha deitada como sempre; só vira folha em pé (largura toda) quando não cabe numa folha deitada */
+function bolNaoCabeDeitado(){if(!relAtual||!/bol-agr/.test(relAtual.html||''))return false;const box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:1047px;background:#fff';box.innerHTML='<div id="relMed" class="paisagem" style="width:1047px;max-width:none;margin:0;padding:0;box-shadow:none">'+relAtual.html+'</div>';document.body.appendChild(box);const b=box.querySelector('.bol-agr');const r=b?(box.firstChild.scrollHeight+30)/1047:0;box.remove();return r>190/277}
+if(typeof baixarRelatorio==='function'&&!window.__bolPrintWrap){window.__bolPrintWrap=1;const _bx=baixarRelatorio;
+baixarRelatorio=async function(){if(!relAtual||!relAtual.paisagem||!bolNaoCabeDeitado())return _bx.apply(this,arguments);
+  const sv={p:relAtual.paisagem,h:relAtual.html};relAtual.paisagem=false;relAtual.html='<style>@page{size:A4 portrait;margin:8mm}@media print{#rel .bol-agr{width:1180px;zoom:.615}#rel .bol-agr .tw{overflow:visible}}</style>'+sv.h;
+  try{return await _bx.apply(this,arguments)}finally{relAtual.paisagem=sv.p;relAtual.html=sv.h}}}
 /* ---------- boletim → dados para NF (WhatsApp do contador) ---------- */
 function nfZapBol(oid,bid){const o=db.obras.find(x=>x.id===oid),b=o&&o.boletins.find(x=>x.id===bid);if(!b)return;
   const D=dadosBol(o),C=db.config||{},un=u=>String(u||'').toUpperCase()==='M2'?'m²':String(u||'').toUpperCase()==='M3'?'m³':String(u||'').toLowerCase();
