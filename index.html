@@ -4339,7 +4339,7 @@ function htmlBoletim(o,bid,opt){const b=o.boletins.find(x=>x.id===bid);if(!b)ret
     ${c(n2(x.qp),RI+B+'background:'+AZ)}${c(pc(x.pp),CE+'background:'+AZ)}${c(n2(x.vp),CE+'background:'+AZ)}
     ${c(n2(x.ac),RI+'background:'+CI)}${c(pc(x.pac),CE+'background:'+CI)}${c(rs(x.vac),'background:'+CI)}
     ${c(n2(x.sal),RI+'background:'+AM)}${c(pc(x.ps),CE+'background:'+AM)}${c(n2(x.vs),CE+'background:'+AM)}</tr>`).join('');
-  const h=`<div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
+  const h=`<style>@page{size:A4 portrait;margin:8mm}@media print{#rel .bol-agr{width:1180px;zoom:.615}#rel .bol-agr .tw{overflow:visible}}</style><div class="bol-agr" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000">
   <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px">
   <colgroup><col style="width:2.6%"><col style="width:15%"><col style="width:3.2%"><col style="width:5.2%"><col style="width:6.4%"><col style="width:7.6%">${'<col style="width:4.4%"><col style="width:5.4%"><col style="width:6.7%">'.repeat(4)}</colgroup>
   <tr>${c(esc(HD.topo),B+CE+'font-size:19px;padding:7px',6)}${c(esc(HD.titulo),B+'font-size:21px;color:#fff;background:'+OR+';padding:6px 14px',12)}</tr>
