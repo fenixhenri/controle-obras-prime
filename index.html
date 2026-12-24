@@ -1446,11 +1446,11 @@ function obraDeAntigo(app,med,gas){
 function noPeriodo(s,per){if(!per||per.tipo==='tudo')return true;const d=pd(s);if(!d||d.y!==per.ano)return false;return per.tipo==='ano'||d.m===per.mes}
 function nomePeriodo(per){per=per||db.ui.periodo;return per.tipo==='tudo'?'Todo o período':per.tipo==='ano'?'Ano de '+per.ano:MESES[per.mes]+'/'+per.ano}
 function calc(o,per){
-  const meds=o.medicoes.filter(m=>noPeriodo(m.data,per));
+  const meds=o.medicoes.filter(m=>noPeriodo(m.data,per)),medsV=meds.filter(m=>m.status!=='Perdida'),perdido=soma(meds.filter(m=>m.status==='Perdida'),m=>m.valor);
   const gas=o.gastos.filter(g=>noPeriodo(g.data,per));
-  const medido=soma(meds,m=>m.valor);
-  const recebido=soma(meds.filter(m=>m.status==='Recebido'),m=>m.valor);
-  const RM=meds.map(m=>({rec:m.status==='Recebido',r:retMed(o,m)}));
+  const medido=soma(medsV,m=>m.valor);
+  const recebido=soma(medsV.filter(m=>m.status==='Recebido'),m=>m.valor);
+  const RM=medsV.map(m=>({rec:m.status==='Recebido',r:retMed(o,m)}));
   const impostos=soma(RM,x=>x.r.imp),nfImp=soma(RM,x=>x.r.nf),retido=soma(RM,x=>x.r.iss+x.r.inss),caucao=soma(RM,x=>x.r.cau);
   const recebidoLiq=soma(RM.filter(x=>x.rec),x=>x.r.liq),nfRec=soma(RM.filter(x=>x.rec),x=>x.r.nf);
   const pendente=soma(RM.filter(x=>!x.rec),x=>x.r.liq);
@@ -1468,7 +1468,7 @@ function calc(o,per){
   const orcado=soma(Object.values(o.orcamento||{}),v=>v);
   let custoProj=null,resProj=null,margemProj=null;
   if(exec>0&&contrato>0){custoProj=gasto/(exec/100);resProj=contrato-contrato*retPct(o).imp/100-custoProj;margemProj=resProj/contrato*100}
-  return{impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
+  return{perdido,impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
 }
 function pnum(v){return parseFloat(String(v==null?'':v).replace(',','.'))||0}
 function pctTxt(v){return v?String(+v).replace('.',','):''}
@@ -1835,9 +1835,9 @@ function renderAba(o,cP,cT,abaF,boxF){
     ${retPct(o).tem?`<div class="alerta al-azul" style="margin-bottom:10px">🧾 Esta obra tem ${retResumo(o)}. <b>Líquido</b> = o que cai na conta (valor − ISS − INSS − caução). O imposto da NF você paga depois. <a href="#" onclick="abrirObra('${o.id}');return false">alterar</a></div>`:''}
     <div class="tabela"><table><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th>${retPct(o).tem?'<th class="r">Líquido</th>':''}<th class="r">% contrato</th><th class="c">Status</th><th class="c">Ações</th></tr></thead><tbody>
     ${meds.length?meds.map(m=>`<tr><td>${fd(m.data)}</td><td>${esc(m.descricao)}</td><td class="r">${fm(m.valor)}</td>${retPct(o).tem?(r=>`<td class="r"><b>${fm(r.liq)}</b>${r.imp||r.cau?`<div class="obs">${[r.nf?'NF '+fm(r.nf):'',r.iss?'ISS '+fm(r.iss):'',r.inss?'INSS '+fm(r.inss):'',r.cau?'caução '+fm(r.cau):''].filter(Boolean).join(' · ')}</div>`:''}</td>`)(retMed(o,m)):''}<td class="r">${fp(o.valorContrato?m.valor/o.valorContrato*100:null)}</td>
-      <td class="c"><button class="st-pill ${m.status==='Recebido'?'st-rec':'st-pen'}" onclick="toggleMed('${m.id}')" title="Tocar para alterar">${m.status==='Recebido'?'✅ Recebido':'⏳ Pendente'}</button></td>
+      <td class="c"><button class="st-pill ${m.status==='Recebido'?'st-rec':'st-pen'}" onclick="toggleMed('${m.id}')" title="Tocar para alterar"${m.status==='Perdida'?' style="background:#fee2e2;color:#b91c1c"':''}>${m.status==='Recebido'?'✅ Recebido':m.status==='Perdida'?'❌ Não pago (prejuízo)':'⏳ Pendente'}</button></td>
       <td class="c acoes"><button class="ac ac-e" onclick="abrirMedicao('${m.id}')">✏️</button><button class="ac ac-x" onclick="excluirMedicao('${m.id}')">🗑️</button></td></tr>`).join(''):'<tr><td colspan="6" class="vazio">Nenhuma medição neste período</td></tr>'}
-    </tbody>${meds.length?`<tfoot><tr><td colspan="2">Medido ${fm(cP.medido)} · Recebido <span class="pos">${fm(cP.recebido)}</span></td><td class="r">${fm(cP.medido)}</td><td class="r">${fp(o.valorContrato?cP.medido/o.valorContrato*100:null)}</td>${retPct(o).tem?`<td class="r"><b>${fm(soma(meds,m=>retMed(o,m).liq))}</b></td>`:''}<td class="c amar">${cP.pendente?fm(cP.pendente)+' pend.':''}</td><td></td></tr></tfoot>`:''}</table></div></section>`;
+    </tbody>${meds.length?`<tfoot><tr><td colspan="2">Medido ${fm(cP.medido)} · Recebido <span class="pos">${fm(cP.recebido)}</span>${cP.perdido?` · <span class="neg">Não pago (prejuízo) ${fm(cP.perdido)}</span>`:''}</td><td class="r">${fm(cP.medido)}</td><td class="r">${fp(o.valorContrato?cP.medido/o.valorContrato*100:null)}</td>${retPct(o).tem?`<td class="r"><b>${fm(soma(meds,m=>retMed(o,m).liq))}</b></td>`:''}<td class="c amar">${cP.pendente?fm(cP.pendente)+' pend.':''}</td><td></td></tr></tfoot>`:''}</table></div></section>`;
   }else if(aba==='categorias'){
     const gastoCat=Object.fromEntries(porCategoria(o.gastos));
     const nomes=[...new Set([...Object.keys(gastoCat),...Object.keys(o.orcamento).filter(c=>+o.orcamento[c]>0)])].sort((a,b)=>(gastoCat[b]||0)-(gastoCat[a]||0));
@@ -1946,7 +1946,7 @@ function salvarMedicao(){
   if(id)Object.assign(o.medicoes.find(m=>m.id===id),d);else o.medicoes.push({id:novoId('med'),criadoEm:new Date().toISOString(),...d});
   salvar();fecharModal('modalMed');render();toast('✅ Medição salva');
 }
-function toggleMed(id){const m=obraAtual().medicoes.find(x=>x.id===id);m.status=m.status==='Recebido'?'Pendente':'Recebido';if(m.status==='Recebido')m.recTs=new Date().toISOString();else delete m.recTs;salvar();render();toast(m.status==='Recebido'?'✅ Marcada como recebida':'⏳ Marcada como pendente')}
+function toggleMed(id){const m=obraAtual().medicoes.find(x=>x.id===id);m.status=m.status==='Recebido'||m.status==='Perdida'?'Pendente':'Recebido';if(m.status==='Recebido')m.recTs=new Date().toISOString();else delete m.recTs;salvar();render();toast(m.status==='Recebido'?'✅ Marcada como recebida':'⏳ Marcada como pendente')}
 async function excluirMedicao(id){const o=obraAtual();if(!await confirmar('Excluir medição','Excluir esta medição do financeiro?','Excluir',true))return;const m=o.medicoes.find(x=>x.id===id);if(m)paraLixeira('medicao',`${m.descricao} – ${fm(m.valor)}`,m,o);o.medicoes=o.medicoes.filter(m=>m.id!==id);salvar();render();toast('🗑️ Movida para a lixeira')}
 
 /* ================= CRUD GASTO ================= */
@@ -3616,7 +3616,7 @@ async function excluirRetirada(id){if(!await confirmar('Excluir','Excluir esta r
 
 /* ----- previsão de caixa ----- */
 function movimentosCaixa(){const H=hoje(),lim=addDias(H,90),L=[],ate=d=>d<H?H:d,prazo=+db.config.prazoReceb||30,diaFolha=+db.config.diaFolha||5;
-  db.obras.forEach(o=>o.medicoes.filter(m=>m.status!=='Recebido').forEach(m=>{const r=retMed(o,m),dr=addDias(m.data,prazo);L.push({d:ate(dr),v:r.liq,desc:`Medição a receber – ${o.nome}${r.desc?' (líquido)':''}`,tipo:'e',atr:dr<H});
+  db.obras.forEach(o=>o.medicoes.filter(m=>m.status!=='Recebido'&&m.status!=='Perdida').forEach(m=>{const r=retMed(o,m),dr=addDias(m.data,prazo);L.push({d:ate(dr),v:r.liq,desc:`Medição a receber – ${o.nome}${r.desc?' (líquido)':''}`,tipo:'e',atr:dr<H});
     if(r.nf>0)L.push({d:ate(diaDoMes(mesSeguinte(ate(dr).slice(0,7)),20)),v:-r.nf,desc:`Imposto da NF – ${o.nome}`,tipo:'s'})}));
   db.obras.forEach(o=>o.gastos.filter(g=>g.pendente).forEach(g=>L.push({d:ate(g.data),v:-g.valorTotal,desc:`${g.descricao} – ${o.nome}`,tipo:'s',atr:g.data<H})));
   empGastos.filter(g=>g.pendente).forEach(g=>L.push({d:ate(g.data),v:-g.valor,desc:`${g.descricao} – empresa`,tipo:'s',atr:g.data<H}));
@@ -4019,7 +4019,7 @@ function imprimirMedicoes(oid){const o=db.obras.find(x=>x.id===oid);if(!o)return
   const h=`<div class="top"><div><h1>EXTRATO DE MEDIÇÕES</h1><div class="sub">${esc(E)}${C.cnpj?' · CNPJ '+esc(C.cnpj):''} · emitido em ${fd(hoje())}</div><div class="sub">Obra: <b>${esc(o.nome)}</b>${o.local?' · '+esc(o.local):''}${o.contratante?' · Contratante: '+esc(o.contratante):''}${o.cnpjContratante?' · CNPJ '+esc(o.cnpjContratante):''}</div></div></div>
   <div class="box">${vc?kp('Valor do contrato',fm(vc)):''}${kp('Total medido',fm(medido))}${kp('Recebido',fm(rec))}${pend>0.005?kp('Pendente',fm(pend),'#d97706'):''}${vc?kp('Saldo do contrato a receber',fm(r2(vc-medido)),'#1e3a8a'):''}</div>
   <h2>Medições</h2><table><thead><tr><th>Data</th><th>Descrição</th><th>NF</th><th class="r">Valor da NF</th>${temS?'<th class="r">Desconto do sinal</th>':''}<th class="r">Valor recebido / a receber</th><th>Situação</th></tr></thead><tbody>
-  ${L.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(x.m.descricao||'')}</td><td>${x.n?'nº '+esc(x.n.num||'—')+' · '+fd(x.n.data):'—'}</td><td class="r">${x.n?fm(x.nv):'—'}</td>${temS?`<td class="r">${x.ds?fm(x.ds):'—'}</td>`:''}<td class="r"><b>${fm(x.m.valor)}</b></td><td>${x.m.status==='Recebido'?'Recebido':'Pendente'}</td></tr>`).join('')||`<tr><td colspan="${temS?7:6}">Nenhuma medição lançada.</td></tr>`}
+  ${L.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(x.m.descricao||'')}</td><td>${x.n?'nº '+esc(x.n.num||'—')+' · '+fd(x.n.data):'—'}</td><td class="r">${x.n?fm(x.nv):'—'}</td>${temS?`<td class="r">${x.ds?fm(x.ds):'—'}</td>`:''}<td class="r"><b>${fm(x.m.valor)}</b></td><td>${x.m.status==='Recebido'?'Recebido':x.m.status==='Perdida'?'Não pago (prejuízo)':'Pendente'}</td></tr>`).join('')||`<tr><td colspan="${temS?7:6}">Nenhuma medição lançada.</td></tr>`}
   </tbody><tfoot><tr><td colspan="3">TOTAL</td><td class="r">${fm(soma(L,x=>x.nv))}</td>${temS?`<td class="r">${fm(desc)}</td>`:''}<td class="r">${fm(medido)}</td><td></td></tr></tfoot></table>
   ${semMed.length?`<h2>Notas fiscais sem medição vinculada</h2><table><thead><tr><th>NF</th><th>Data</th><th class="r">Valor</th></tr></thead><tbody>${semMed.map(n=>`<tr><td>nº ${esc(n.num||'—')}</td><td>${fd(n.data)}</td><td class="r">${fm(n.valor)}</td></tr>`).join('')}</tbody></table>`:''}
   ${temS?`<h2>Sinal</h2><table><tbody><tr><td>Sinal recebido</td><td class="r">${fm(sinal)}</td></tr><tr><td>Já descontado nas medições</td><td class="r">${fm(desc)}</td></tr><tr><td><b>Sinal a descontar</b></td><td class="r"><b>${fm(r2(Math.max(0,sinal-desc)))}</b></td></tr></tbody></table>`:''}
@@ -5317,7 +5317,7 @@ function infoObra(o){return [o.contratante?'Empresa contratante: <b>'+esc(o.cont
 function blocoAcumulado(o){const c=calc(o),st=statusObra(c);
   return `<div class="box">${kp('Contrato',fm(c.contrato))}${kp('Medido',fm(c.medido)+' ('+fp(c.exec)+')')}${kp('Saldo a medir',fm(c.aMedir)+' ('+fp(c.contrato?c.aMedir/c.contrato*100:null)+')')}${kp('Recebido',fm(c.recebido))}${kp('A receber',fm(c.pendente))}${kp('Gasto',fm(c.gasto))}${c.impostos?kp('Impostos e retenções',fm(c.impostos)+' · '+retResumo(o)):''}${c.caucao?kp('Caução a receber',fm(c.caucao-c.cauDev)):''}${kp(c.resultado>=0?'Lucro até agora':'Prejuízo até agora','<span class="'+(c.resultado>=0?'pos':'neg')+'">'+fm(c.resultado)+'</span> · '+fp(c.margem)+'<div style="font-size:10px;color:#64748b;font-weight:400;margin-top:2px">medido '+fm(c.medido)+' − gasto '+fm(c.gasto)+(c.impostos?' − impostos '+fm(c.impostos):'')+'</div>',COR_ST[st.k])}${kp('Capital próprio empatado',fm(c.capital))}${c.resProj!=null?kp(c.resProj>=0?'Lucro previsto no fim':'Prejuízo previsto no fim',fm(c.resProj)+' ('+fp(c.margemProj)+')'):''}</div>`}
 function tabMedicoes(meds,o){if(!meds.length)return '<p class="sub">Nenhuma medição.</p>';const t=soma(meds,m=>m.valor);
-  return `<table><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th><th class="r">% contrato</th><th class="c">Status</th></tr></thead><tbody>${meds.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(m=>`<tr><td>${fd(m.data)}</td><td>${esc(m.descricao)}</td><td class="r">${fm(m.valor)}</td><td class="r">${fp(o.valorContrato?m.valor/o.valorContrato*100:null)}</td><td class="c">${m.status==='Recebido'?'✅ Recebido':'⏳ Pendente'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td class="r">${fm(t)}</td><td class="r">${fp(o.valorContrato?t/o.valorContrato*100:null)}</td><td></td></tr></tfoot></table>`}
+  return `<table><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th><th class="r">% contrato</th><th class="c">Status</th></tr></thead><tbody>${meds.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(m=>`<tr><td>${fd(m.data)}</td><td>${esc(m.descricao)}</td><td class="r">${fm(m.valor)}</td><td class="r">${fp(o.valorContrato?m.valor/o.valorContrato*100:null)}</td><td class="c">${m.status==='Recebido'?'✅ Recebido':m.status==='Perdida'?'❌ Não pago':'⏳ Pendente'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td class="r">${fm(t)}</td><td class="r">${fp(o.valorContrato?t/o.valorContrato*100:null)}</td><td></td></tr></tfoot></table>`}
 function tabGastos(gas){if(!gas.length)return '<p class="sub">Nenhum gasto.</p>';const t=soma(gas,g=>g.valorTotal);
   return `<table><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Fornecedor</th><th class="r">Qtd</th><th class="r">Total</th><th>Pgto</th><th class="c">NF</th></tr></thead><tbody>${gas.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(g=>`<tr><td>${fd(g.data)}</td><td>${esc(g.categoria)}</td><td>${esc(g.descricao)}${g.obs?' <i class="sub">('+esc(g.obs)+')</i>':''}</td><td>${esc(g.fornecedor||'')}</td><td class="r">${String(g.qtd).replace('.',',')} ${esc(g.unidade||'')}</td><td class="r">${fm(g.valorTotal)}</td><td>${esc(g.pagamento||'')}</td><td class="c">${g.temNF?'SIM '+esc(g.numNF||''):'—'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total (${gas.length} lançamentos)</td><td class="r">${fm(t)}</td><td colspan="2"></td></tr></tfoot></table>`}
 function tabCategorias(gas,orc){const cats=porCategoria(gas),t=soma(gas,g=>g.valorTotal),mx=cats.length?cats[0][1]:0;if(!cats.length)return '<p class="sub">Nenhum gasto.</p>';
