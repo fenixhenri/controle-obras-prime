@@ -1459,17 +1459,19 @@ function calc(o,per){
   const _hj=new Date().toISOString().slice(0,10),gFut=gas.filter(g=>g.pendente&&String(g.data||'')>_hj),compromisso=soma(gFut,g=>g.valorTotal),gastoAt=gasto-compromisso;
   const semNF=soma(gas.filter(g=>!g.temNF),g=>g.valorTotal);
   const contrato=o.valorContrato;
-  const resultado=medido-gastoAt-impostos;
-  const margem=medido>0?resultado/medido*100:null;
+  const resComp=medido-gastoAt-impostos;
   const aPagar=soma(gas.filter(g=>g.pendente),g=>g.valorTotal),gastoPago=gasto-aPagar;
   const caixa=recebidoLiq+cauDev-gastoPago-nfRec;
+  const retRec=soma(RM.filter(x=>x.rec),x=>x.r.iss+x.r.inss),cauRec=soma(RM.filter(x=>x.rec),x=>x.r.cau);
+  const resultado=caixa;
+  const margem=recebido>0?resultado/recebido*100:null;
   const capital=Math.max(0,gastoPago+nfRec-recebidoLiq-cauDev);
   const aMedir=Math.max(0,contrato-medido);
   const exec=contrato>0?Math.min(100,medido/contrato*100):0;
   const orcado=soma(Object.values(o.orcamento||{}),v=>v);
   let custoProj=null,resProj=null,margemProj=null;
   if(exec>0&&contrato>0){if(compromisso>0){const _lab=g=>/m[aã]o de obra|equipe|empreit/i.test(g.categoria||'');const fixo=soma(gas.filter(_lab),g=>g.valorTotal);custoProj=fixo+(gasto-fixo)/(exec/100)}else custoProj=gasto/(exec/100);resProj=contrato-contrato*retPct(o).imp/100-custoProj;margemProj=resProj/contrato*100}
-  return{compromisso,gastoAt,perdido,impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
+  return{resComp,retRec,cauRec,gastoPago,compromisso,gastoAt,perdido,impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
 }
 function pnum(v){return parseFloat(String(v==null?'':v).replace(',','.'))||0}
 function pctTxt(v){return v?String(+v).replace('.',','):''}
@@ -1608,9 +1610,9 @@ function renderGeral(){
   let fob=db.ui.filtroOb||'';if(fob&&!obrasCt.some(o=>o.id===fob)){fob='';db.ui.filtroOb=''}
   const obras=obrasCt.filter(o=>!fob||o.id===fob);
   const L=obras.map(o=>{const c=calc(o);return{o,c,st:statusObra(c)}}).sort((a,b)=>b.c.resultado-a.c.resultado);
-  const T={contrato:0,medido:0,recebido:0,pendente:0,gasto:0,capital:0,aMedir:0,semNF:0,impostos:0,recebidoLiq:0,cauDev:0,nfRec:0,caucao:0};
+  const T={contrato:0,medido:0,recebido:0,pendente:0,gasto:0,capital:0,aMedir:0,semNF:0,impostos:0,recebidoLiq:0,cauDev:0,nfRec:0,caucao:0,resultado:0,retRec:0,gastoPago:0};
   L.forEach(({c})=>Object.keys(T).forEach(k=>T[k]+=c[k]));
-  const res=T.medido-T.gasto-T.impostos,marg=T.medido>0?res/T.medido*100:null,caixa=T.recebidoLiq+T.cauDev-T.nfRec-T.gasto;
+  const res=T.resultado,marg=T.recebido>0?res/T.recebido*100:null,caixa=T.recebidoLiq+T.cauDev-T.nfRec-T.gasto;
   const cont={lucro:0,empate:0,prejuizo:0,alerta:0,neutro:0};L.forEach(l=>cont[l.st.k]++);
   const todosGastos=obras.flatMap(o=>o.gastos);
   const cats=porCategoria(todosGastos);const forn=porFornecedor(todosGastos).slice(0,10);
@@ -1640,7 +1642,7 @@ function renderGeral(){
     ${kpi('💰 Recebido',fm(T.recebido),'verde')}
     ${kpi('⏳ A receber (medido)',fm(T.pendente),'laranja')}
     ${kpi('💸 Gasto total',fm(T.gasto),'vermelho',T.semNF?fm(T.semNF)+' sem NF':'')}
-    ${kpi(res>=0?'📈 Lucro até agora':'📉 Prejuízo até agora',fm(res),res>=0?'azul':'vermelho','medido − gasto'+(T.impostos?' − impostos':'')+' · margem '+fp(marg))}
+    ${kpi(res>=0?'📈 Lucro real até agora':'📉 Prejuízo real até agora',fm(res),res>=0?'azul':'vermelho','só o que já entrou: recebido − gasto pago'+(T.impostos?' − impostos':'')+' · margem '+fp(marg))}
     ${kpi('💧 Saldo de caixa',fm(caixa),caixa>=0?'azul':'vermelho',T.impostos||T.caucao?'recebido líquido − gasto':'recebido − gasto')}${T.caucao-T.cauDev>0.005?kpi('🔒 Caução retida',fm(T.caucao-T.cauDev),'amarelo','volta no fim das obras'):''}
     ${kpi('🏦 Saiu do bolso (não voltou)',fm(T.capital),T.capital>0?'vermelho':'verde','detalhes logo abaixo')}
   </div>
@@ -1770,7 +1772,7 @@ function renderObra(){
       <div class="ind"><div class="ind-l"><span>Executado (medido)</span><b>${fm(cT.medido)} · ${fp(cT.exec)}</b></div><div class="barra"><i style="width:${cT.exec}%;background:var(--azul2)"></i></div></div>
       <div class="ind"><div class="ind-l"><span>Saldo a medir</span><b class="amar">${fm(cT.aMedir)}</b></div></div>
       <div class="ind"><div class="ind-l"><span>Gasto total</span><b class="neg">${fm(cT.gasto)}</b></div><div class="obs">${cT.contrato?fp(cT.gasto/cT.contrato*100)+' do contrato':''}${cT.compromisso?` · inclui ${fm(cT.compromisso)} a pagar mais à frente (empreitada já combinada)`:''}</div></div>
-      <div class="ind"><div class="ind-l"><span>${cT.resultado>=0?'Lucro até agora':'Prejuízo até agora'}</span><b class="${cT.resultado>=0?'pos':'neg'}">${fm(cT.resultado)}</b></div><div class="obs">medido ${fm(cT.medido)} − gasto ${fm(cT.gastoAt)}${cT.compromisso?' (sem o a pagar mais à frente)':''}${cT.impostos?' − impostos '+fm(cT.impostos):''} · margem ${fp(cT.margem)}</div></div>
+      <div class="ind"><div class="ind-l"><span>${cT.resultado>=0?'Lucro real até agora':'Prejuízo real até agora'}</span><b class="${cT.resultado>=0?'pos':'neg'}">${fm(cT.resultado)}</b></div><div class="obs">só o que já entrou: recebido ${fm(cT.recebido)}${cT.retRec?' − ISS/INSS retido '+fm(cT.retRec):''}${cT.cauRec-cT.cauDev>0.005?' − caução retida '+fm(cT.cauRec-cT.cauDev):''}${cT.nfRec?' − NF a pagar '+fm(cT.nfRec):''} − gasto pago ${fm(cT.gastoPago)} · margem ${fp(cT.margem)}${cT.pendente>0.005?` · ainda a receber ${fm(cT.pendente)}`:''}</div></div>
       <div class="ind"><div class="ind-l"><span>Capital próprio empatado</span><b class="${cT.capital>0?'neg':'pos'}">${fm(cT.capital)}</b></div></div>
       <div class="ind"><div class="ind-l"><span>Custo orçado</span><b>${cT.orcado?fm(cT.orcado)+' <a href="#" onclick="abrirOrcamento();return false" title="Editar custo orçado" style="text-decoration:none">✏️</a>':'<a href="#" onclick="abrirOrcamento();return false">definir</a>'}</b></div>
         ${cT.orcado?`<div class="barra"><i style="width:${Math.min(100,orcPct)}%;background:${orcPct>100?'var(--vermelho)':orcPct>85?'var(--amarelo)':'var(--verde)'}"></i></div><div class="obs">${fp(orcPct)} do orçado já gasto · margem orçada ${fp(cT.contrato?(cT.contrato-cT.orcado)/cT.contrato*100:null)}</div>`:''}</div>
@@ -1794,9 +1796,9 @@ function renderObra(){
     ${kpi('💰 Recebido',fm(cP.recebido),'verde')}
     ${kpi('⏳ A receber',fm(cP.pendente),'laranja')}
     ${kpi('💸 Gasto',fm(cP.gasto),'vermelho',cP.gas.length+' lançamento(s)')}
-    ${kpi(cP.resultado>=0?'📈 Lucro':'📉 Prejuízo',fm(cP.resultado),cP.resultado>=0?'azul':'vermelho','medido − gasto · margem '+fp(cP.margem))}
+    ${kpi(cP.resultado>=0?'📈 Lucro real':'📉 Prejuízo real',fm(cP.resultado),cP.resultado>=0?'azul':'vermelho','só o que já entrou: recebido − gasto pago − impostos · margem '+fp(cP.margem))}
     ${kpi('💧 Caixa',fm(cP.caixa),cP.caixa>=0?'azul':'vermelho',retPct(o).tem?'recebido líquido − gasto':'recebido − gasto')}
-    ${retPct(o).tem?kpi('🧾 Impostos e retenções',fm(cP.impostos),'cinza',retResumo(o)):''}
+    ${retPct(o).tem?kpi('🧾 Impostos e retenções',fm(cP.retRec+cP.nfRec),'cinza',[cP.retRec?'retido '+fm(cP.retRec):'',cP.nfRec?'NF a pagar '+fm(cP.nfRec):''].filter(Boolean).join(' · ')+' (do recebido) · '+retResumo(o)):''}
     ${cT.caucao>0.005?`<div class="kpi kpi-amarelo"><span>🔒 Caução a receber</span><b>${fm(cT.caucao-cT.cauDev)}</b><small>retida ${fm(cT.caucao)}${cT.cauDev?' · devolvida '+fm(cT.cauDev):''}</small><button class="btn btn-cinza btn-sm" style="margin-top:6px" onclick="abrirCaucao('${o.id}')">Registrar devolução</button></div>`:''}
   </div>
   <div class="tabs">
@@ -5316,7 +5318,7 @@ function hb(v,max,cor){const p=max>0?Math.max(0,Math.min(100,v/max*100)):0;retur
 function cab(titulo,linhas){const lg=$('logoPrime')?$('logoPrime').src:'';return `<div class="top"><div class="rel-marca">${lg?`<img src="${lg}" alt="">`:''}<div><h1>${titulo}</h1>${linhas.filter(Boolean).map(l=>`<div class="sub">${l}</div>`).join('')}</div></div></div>`}
 function infoObra(o){return [o.contratante?'Empresa contratante: <b>'+esc(o.contratante)+'</b>':'',o.local?esc(o.local):''].filter(Boolean).join(' · ')}
 function blocoAcumulado(o){const c=calc(o),st=statusObra(c);
-  return `<div class="box">${kp('Contrato',fm(c.contrato))}${kp('Medido',fm(c.medido)+' ('+fp(c.exec)+')')}${kp('Saldo a medir',fm(c.aMedir)+' ('+fp(c.contrato?c.aMedir/c.contrato*100:null)+')')}${kp('Recebido',fm(c.recebido))}${kp('A receber',fm(c.pendente))}${kp('Gasto',fm(c.gasto))}${c.impostos?kp('Impostos e retenções',fm(c.impostos)+' · '+retResumo(o)):''}${c.caucao?kp('Caução a receber',fm(c.caucao-c.cauDev)):''}${kp(c.resultado>=0?'Lucro até agora':'Prejuízo até agora','<span class="'+(c.resultado>=0?'pos':'neg')+'">'+fm(c.resultado)+'</span> · '+fp(c.margem)+'<div style="font-size:10px;color:#64748b;font-weight:400;margin-top:2px">medido '+fm(c.medido)+' − gasto '+fm(c.gasto)+(c.impostos?' − impostos '+fm(c.impostos):'')+'</div>',COR_ST[st.k])}${kp('Capital próprio empatado',fm(c.capital))}${c.resProj!=null?kp(c.resProj>=0?'Lucro previsto no fim':'Prejuízo previsto no fim',fm(c.resProj)+' ('+fp(c.margemProj)+')'):''}</div>`}
+  return `<div class="box">${kp('Contrato',fm(c.contrato))}${kp('Medido',fm(c.medido)+' ('+fp(c.exec)+')')}${kp('Saldo a medir',fm(c.aMedir)+' ('+fp(c.contrato?c.aMedir/c.contrato*100:null)+')')}${kp('Recebido',fm(c.recebido))}${kp('A receber',fm(c.pendente))}${kp('Gasto',fm(c.gasto))}${c.impostos?kp('Impostos e retenções',fm(c.impostos)+' · '+retResumo(o)):''}${c.caucao?kp('Caução a receber',fm(c.caucao-c.cauDev)):''}${kp(c.resultado>=0?'Lucro até agora':'Prejuízo até agora','<span class="'+(c.resultado>=0?'pos':'neg')+'">'+fm(c.resultado)+'</span> · '+fp(c.margem)+'<div style="font-size:10px;color:#64748b;font-weight:400;margin-top:2px">só o que já entrou: recebido '+fm(c.recebido)+' − gasto pago '+fm(c.gastoPago)+(c.retRec||c.nfRec?' − impostos '+fm(c.retRec+c.nfRec):'')+'</div>',COR_ST[st.k])}${kp('Capital próprio empatado',fm(c.capital))}${c.resProj!=null?kp(c.resProj>=0?'Lucro previsto no fim':'Prejuízo previsto no fim',fm(c.resProj)+' ('+fp(c.margemProj)+')'):''}</div>`}
 function tabMedicoes(meds,o){if(!meds.length)return '<p class="sub">Nenhuma medição.</p>';const t=soma(meds,m=>m.valor);
   return `<table><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th><th class="r">% contrato</th><th class="c">Status</th></tr></thead><tbody>${meds.slice().sort((a,b)=>a.data.localeCompare(b.data)).map(m=>`<tr><td>${fd(m.data)}</td><td>${esc(m.descricao)}</td><td class="r">${fm(m.valor)}</td><td class="r">${fp(o.valorContrato?m.valor/o.valorContrato*100:null)}</td><td class="c">${m.status==='Recebido'?'✅ Recebido':m.status==='Perdida'?'❌ Não pago':'⏳ Pendente'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total</td><td class="r">${fm(t)}</td><td class="r">${fp(o.valorContrato?t/o.valorContrato*100:null)}</td><td></td></tr></tfoot></table>`}
 function tabGastos(gas){if(!gas.length)return '<p class="sub">Nenhum gasto.</p>';const t=soma(gas,g=>g.valorTotal);
