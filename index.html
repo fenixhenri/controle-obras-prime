@@ -1470,7 +1470,7 @@ function calc(o,per){
   const exec=contrato>0?Math.min(100,medido/contrato*100):0;
   const orcado=soma(Object.values(o.orcamento||{}),v=>v);
   let custoProj=null,resProj=null,margemProj=null;
-  if(exec>0&&contrato>0){if(compromisso>0){const _lab=g=>/m[aã]o de obra|equipe|empreit/i.test(g.categoria||'');const fixo=soma(gas.filter(_lab),g=>g.valorTotal);custoProj=fixo+(gasto-fixo)/(exec/100)}else custoProj=gasto/(exec/100);resProj=contrato-contrato*retPct(o).imp/100-custoProj;margemProj=resProj/contrato*100}
+  if(exec>0&&contrato>0){const _pr=g=>/prospec/i.test(g.categoria||''),fPr=soma(gas.filter(_pr),g=>g.valorTotal),gas2=gas.filter(g=>!_pr(g)),gst2=gasto-fPr;if(compromisso>0){const _lab=g=>/m[aã]o de obra|equipe|empreit/i.test(g.categoria||'');const fixo=soma(gas2.filter(_lab),g=>g.valorTotal);custoProj=fPr+fixo+(gst2-fixo)/(exec/100)}else custoProj=fPr+gst2/(exec/100);resProj=contrato-contrato*retPct(o).imp/100-custoProj;margemProj=resProj/contrato*100}
   return{resComp,retRec,cauRec,gastoPago,compromisso,gastoAt,perdido,impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
 }
 function pnum(v){return parseFloat(String(v==null?'':v).replace(',','.'))||0}
