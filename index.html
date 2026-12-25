@@ -1456,9 +1456,10 @@ function calc(o,per){
   const pendente=soma(RM.filter(x=>!x.rec),x=>x.r.liq);
   const cauDev=soma((o.cauDev||[]).filter(x=>noPeriodo(x.d,per)),x=>+x.valor||0);
   const gasto=soma(gas,g=>g.valorTotal);
+  const _hj=new Date().toISOString().slice(0,10),gFut=gas.filter(g=>g.pendente&&String(g.data||'')>_hj),compromisso=soma(gFut,g=>g.valorTotal),gastoAt=gasto-compromisso;
   const semNF=soma(gas.filter(g=>!g.temNF),g=>g.valorTotal);
   const contrato=o.valorContrato;
-  const resultado=medido-gasto-impostos;
+  const resultado=medido-gastoAt-impostos;
   const margem=medido>0?resultado/medido*100:null;
   const aPagar=soma(gas.filter(g=>g.pendente),g=>g.valorTotal),gastoPago=gasto-aPagar;
   const caixa=recebidoLiq+cauDev-gastoPago-nfRec;
@@ -1467,8 +1468,8 @@ function calc(o,per){
   const exec=contrato>0?Math.min(100,medido/contrato*100):0;
   const orcado=soma(Object.values(o.orcamento||{}),v=>v);
   let custoProj=null,resProj=null,margemProj=null;
-  if(exec>0&&contrato>0){custoProj=gasto/(exec/100);resProj=contrato-contrato*retPct(o).imp/100-custoProj;margemProj=resProj/contrato*100}
-  return{perdido,impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
+  if(exec>0&&contrato>0){if(compromisso>0){const _lab=g=>/m[aã]o de obra|equipe|empreit/i.test(g.categoria||'');const fixo=soma(gas.filter(_lab),g=>g.valorTotal);custoProj=fixo+(gasto-fixo)/(exec/100)}else custoProj=gasto/(exec/100);resProj=contrato-contrato*retPct(o).imp/100-custoProj;margemProj=resProj/contrato*100}
+  return{compromisso,gastoAt,perdido,impostos,nfImp,retido,caucao,cauDev,recebidoLiq,nfRec,meds,gas,medido,recebido,pendente,gasto,aPagar,semNF,contrato,resultado,margem,caixa,capital,aMedir,exec,orcado,custoProj,resProj,margemProj};
 }
 function pnum(v){return parseFloat(String(v==null?'':v).replace(',','.'))||0}
 function pctTxt(v){return v?String(+v).replace('.',','):''}
@@ -1768,15 +1769,15 @@ function renderObra(){
       <div class="ind"><div class="ind-l"><span>Valor do contrato</span><b class="amar">${fm(cT.contrato)}</b></div></div>
       <div class="ind"><div class="ind-l"><span>Executado (medido)</span><b>${fm(cT.medido)} · ${fp(cT.exec)}</b></div><div class="barra"><i style="width:${cT.exec}%;background:var(--azul2)"></i></div></div>
       <div class="ind"><div class="ind-l"><span>Saldo a medir</span><b class="amar">${fm(cT.aMedir)}</b></div></div>
-      <div class="ind"><div class="ind-l"><span>Gasto total</span><b class="neg">${fm(cT.gasto)}</b></div><div class="obs">${cT.contrato?fp(cT.gasto/cT.contrato*100)+' do contrato':''}</div></div>
-      <div class="ind"><div class="ind-l"><span>${cT.resultado>=0?'Lucro até agora':'Prejuízo até agora'}</span><b class="${cT.resultado>=0?'pos':'neg'}">${fm(cT.resultado)}</b></div><div class="obs">medido ${fm(cT.medido)} − gasto ${fm(cT.gasto)}${cT.impostos?' − impostos '+fm(cT.impostos):''} · margem ${fp(cT.margem)}</div></div>
+      <div class="ind"><div class="ind-l"><span>Gasto total</span><b class="neg">${fm(cT.gasto)}</b></div><div class="obs">${cT.contrato?fp(cT.gasto/cT.contrato*100)+' do contrato':''}${cT.compromisso?` · inclui ${fm(cT.compromisso)} a pagar mais à frente (empreitada já combinada)`:''}</div></div>
+      <div class="ind"><div class="ind-l"><span>${cT.resultado>=0?'Lucro até agora':'Prejuízo até agora'}</span><b class="${cT.resultado>=0?'pos':'neg'}">${fm(cT.resultado)}</b></div><div class="obs">medido ${fm(cT.medido)} − gasto ${fm(cT.gastoAt)}${cT.compromisso?' (sem o a pagar mais à frente)':''}${cT.impostos?' − impostos '+fm(cT.impostos):''} · margem ${fp(cT.margem)}</div></div>
       <div class="ind"><div class="ind-l"><span>Capital próprio empatado</span><b class="${cT.capital>0?'neg':'pos'}">${fm(cT.capital)}</b></div></div>
       <div class="ind"><div class="ind-l"><span>Custo orçado</span><b>${cT.orcado?fm(cT.orcado)+' <a href="#" onclick="abrirOrcamento();return false" title="Editar custo orçado" style="text-decoration:none">✏️</a>':'<a href="#" onclick="abrirOrcamento();return false">definir</a>'}</b></div>
         ${cT.orcado?`<div class="barra"><i style="width:${Math.min(100,orcPct)}%;background:${orcPct>100?'var(--vermelho)':orcPct>85?'var(--amarelo)':'var(--verde)'}"></i></div><div class="obs">${fp(orcPct)} do orçado já gasto · margem orçada ${fp(cT.contrato?(cT.contrato-cT.orcado)/cT.contrato*100:null)}</div>`:''}</div>
       <div class="ind"><div class="ind-l"><span>Custo final projetado</span><b>${cT.custoProj!=null?fm(cT.custoProj):'—'}</b></div>
         <div class="obs">${cT.resProj!=null?`Resultado projetado <b class="${cT.resProj>=0?'pos':'neg'}">${fm(cT.resProj)}</b> (${fp(cT.margemProj)})`:'precisa de medição'}</div></div>
     </div>
-    <p class="nota">Projeção: se o gasto continuar proporcional à execução (gasto ÷ % medido). Quanto mais medições, mais confiável.</p>
+    <p class="nota">${cT.compromisso?'Projeção: a mão de obra/empreitada já combinada entra uma vez só (valor fixo); os demais gastos seguem proporcionais à execução.':'Projeção: se o gasto continuar proporcional à execução (gasto ÷ % medido). Quanto mais medições, mais confiável.'}</p>
   </section>
   ${al.length?`<div class="alertas">${al.map(a=>`<div class="alerta al-${a[0]}">${a[1]}</div>`).join('')}</div>`:''}
 
