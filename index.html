@@ -3621,7 +3621,7 @@ function movimentosCaixa(){const H=hoje(),lim=addDias(H,90),L=[],ate=d=>d<H?H:d,
   db.obras.forEach(o=>o.gastos.filter(g=>g.pendente).forEach(g=>L.push({d:ate(g.data),v:-g.valorTotal,desc:`${g.descricao} – ${o.nome}`,tipo:'s',atr:g.data<H})));
   empGastos.filter(g=>g.pendente).forEach(g=>L.push({d:ate(g.data),v:-g.valor,desc:`${g.descricao} – empresa`,tipo:'s',atr:g.data<H}));
   const meses=mesesAte(4);
-  meses.forEach((k,i)=>{let tot=0;equipe().filter(p=>p.ativo!==false&&TIPOS_PAG[p.tipoPag]&&p.tipoPag!=='empreitada').forEach(p=>{const r=previsaoPessoa(p,k);tot+=i===0?Math.max(0,r.falta-(r.pend||0)):r.prev});
+  meses.forEach((k,i)=>{let tot=0;equipe().filter(p=>p.ativo!==false&&TIPOS_PAG[p.tipoPag]&&p.tipoPag!=='empreitada'&&!(p.saida&&String(p.saida).slice(0,7)<k)).forEach(p=>{const r=previsaoPessoa(p,k);tot+=i===0?Math.max(0,r.falta-(r.pend||0)):r.prev});
     if(tot>0)L.push({d:ate(diaDoMes(mesSeguinte(k),diaFolha)),v:-tot,desc:`Folha da equipe – ${nomeMesKey(k)}`,tipo:'s'})});
   meses.forEach(k=>{const pag=fixasPagas(k);arr('despFixas').filter(d=>d.ativo!==false&&!pag.includes(d.id)).forEach(d=>L.push({d:ate(diaDoMes(k,d.dia)),v:-d.valor,desc:`${d.nome} (fixa)`,tipo:'s'}))});
   const pl=+db.config.proLabore||0;if(pl)meses.forEach(k=>{const ja=soma(retiradasMes(k).filter(r=>r.tipo==='prolabore'),r=>r.valor);if(pl-ja>0)L.push({d:ate(diaDoMes(k,db.config.diaProLabore||5)),v:-(pl-ja),desc:`Pró-labore – ${nomeMesKey(k)}`,tipo:'s'})});
