@@ -1612,7 +1612,7 @@ function renderGeral(){
   const L=obras.map(o=>{const c=calc(o);return{o,c,st:statusObra(c)}}).sort((a,b)=>b.c.resultado-a.c.resultado);
   const T={contrato:0,medido:0,recebido:0,pendente:0,gasto:0,capital:0,aMedir:0,semNF:0,impostos:0,recebidoLiq:0,cauDev:0,nfRec:0,caucao:0,resultado:0,retRec:0,gastoPago:0};
   L.forEach(({c})=>Object.keys(T).forEach(k=>T[k]+=c[k]));
-  const res=T.resultado,marg=T.recebido>0?res/T.recebido*100:null,caixa=T.recebidoLiq+T.cauDev-T.nfRec-T.gasto;
+  const res=T.resultado,marg=T.recebido>0?res/T.recebido*100:null,caixa=T.recebidoLiq+T.cauDev-T.nfRec-T.gastoPago;
   const cont={lucro:0,empate:0,prejuizo:0,alerta:0,neutro:0};L.forEach(l=>cont[l.st.k]++);
   const todosGastos=obras.flatMap(o=>o.gastos);
   const cats=porCategoria(todosGastos);const forn=porFornecedor(todosGastos).slice(0,10);
