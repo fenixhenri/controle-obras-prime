@@ -4449,8 +4449,9 @@ function empPreco(o,it){const e=empDe(o);return r2((+it.preco||0)*(e?e.pct:50)/1
 function empBruto(o,m){return r2(soma(o.itens,i=>(+m.qtds[i.id]||0)*empPreco(o,i)))}
 function empDesc(m){return r2(soma(Array.isArray(m.descontos)?m.descontos:[],d=>+d.valor||0))}
 function empLiq(o,m){return r2(empBruto(o,m)-empDesc(m))}
+function empPP(o,m){return m.status==='Pago'?0:Math.min(empLiq(o,m),Math.max(0,+m.pagoParcial||0))}
 function empResumo(o){const L=empMedOrd(o),tot=r2(soma(o.itens,i=>(+i.qtd||0)*empPreco(o,i)));
-  return{tot,bruto:r2(soma(L,m=>empBruto(o,m))),desc:r2(soma(L,m=>empDesc(m))),pend:r2(soma(L.filter(m=>m.status!=='Pago'),m=>empLiq(o,m))),pago:r2(soma(L.filter(m=>m.status==='Pago'),m=>empLiq(o,m))),n:L.length}}
+  return{tot,bruto:r2(soma(L,m=>empBruto(o,m))),desc:r2(soma(L,m=>empDesc(m))),pend:r2(soma(L.filter(m=>m.status!=='Pago'),m=>empLiq(o,m)-empPP(o,m))),pago:r2(soma(L.filter(m=>m.status==='Pago'),m=>empLiq(o,m))+soma(L,m=>empPP(o,m))),n:L.length}}
 function htmlEmpSec(o){if(!o.itens.length)return '';const e=empDe(o),L=empMedOrd(o),R=empResumo(o);
   return `<section class="card" id="secEmp"><div class="card-head"><h2>👷 Medição do empreiteiro</h2>
     <div class="obra-btns"><button class="btn btn-cinza btn-sm" onclick="abrirEmpDados()">${e?'✏️ Empreiteiro':'+ Cadastrar empreiteiro'}</button>${e?`<button class="btn btn-verde btn-sm" onclick="abrirEmpMed()">+ Nova medição do empreiteiro</button>`:''}</div></div>
@@ -4461,9 +4462,9 @@ function htmlEmpSec(o){if(!o.itens.length)return '';const e=empDe(o),L=empMedOrd
       ${kpi('➖ Vales / descontos',fm(R.desc),'laranja')}
       ${kpi('⏳ A pagar ao empreiteiro',fm(R.pend),R.pend?'vermelho':'verde',R.pago?'já pago '+fm(R.pago):'')}
     </div>
-    ${L.length?`<div class="med-lista">${L.slice().reverse().map(m=>{const b=empBruto(o,m),d=empDesc(m);
-      return `<div class="med-card"><div class="med-top"><div><b>${m.numero}ª medição do empreiteiro</b><div class="obs">${periodoTxt(m)}${d?` · bruto ${fm(b)} − descontos ${fm(d)}`:''}</div></div><div class="med-val">${fm(b-d)}</div></div>
-      <div class="med-bot"><span class="seg-st" onclick="event.stopPropagation()"><button class="${m.status!=='Pago'?'on-pen':''}" onclick="empStatus('${m.id}','Pendente')">⏳ A pagar</button><button class="${m.status==='Pago'?'on-rec':''}" onclick="empStatus('${m.id}','Pago')">✅ Pago</button></span>
+    ${L.length?`<div class="med-lista">${L.slice().reverse().map(m=>{const b=empBruto(o,m),d=empDesc(m),pp=empPP(o,m);
+      return `<div class="med-card"><div class="med-top"><div><b>${m.numero}ª medição do empreiteiro</b><div class="obs">${periodoTxt(m)}${d?` · bruto ${fm(b)} − descontos ${fm(d)}`:''}</div>${pp>0.005?`<div class="obs" style="font-weight:700;color:var(--laranja,#c2410c)">💵 Pago parcial ${fm(pp)} · falta ${fm(b-d-pp)}</div>`:''}</div><div class="med-val">${fm(b-d)}</div></div>
+      <div class="med-bot"><span class="seg-st" onclick="event.stopPropagation()"><button class="${m.status!=='Pago'?'on-pen':''}" onclick="empStatus('${m.id}','Pendente')">${pp>0.005?'💵 Parcial':'⏳ A pagar'}</button><button class="${m.status==='Pago'?'on-rec':''}" onclick="empStatus('${m.id}','Pago')">✅ Pago</button></span>
       <span class="acoes"><button class="ac ac-e" onclick="abrirEmpMed('${m.id}')" title="Editar">✏️</button><button class="ac ac-d" onclick="relEmpMed(obraAtual().id,'${m.id}')" title="Imprimir para o empreiteiro">🖨️</button><button class="ac ac-z" onclick="excelEmpMed(obraAtual().id,'${m.id}')" title="Baixar em Excel">📊</button><button class="ac ac-x" onclick="excluirEmpMed('${m.id}')" title="Excluir">🗑️</button></span></div></div>`}).join('')}</div>`
     :'<div class="vazio">Nenhuma medição do empreiteiro ainda. Toque em <b>+ Nova medição do empreiteiro</b> (dá para copiar as quantidades de um boletim).</div>'}`
     :'<div class="vazio">Cadastre o empreiteiro desta obra (nome, PIX e o percentual que ele recebe) para lançar a medição da produção dele.</div>'}
@@ -4491,7 +4492,7 @@ function empModais(){if(document.getElementById('modalEmpDados'))return;const d=
     <label style="display:block;font-size:.72rem;font-weight:700;color:var(--cinza);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.4px">Vales / descontos <span class="obs" style="text-transform:none">(um por linha: descrição ; valor)</span></label>
     <textarea id="emDesc" rows="3" placeholder="Vale Leonardo 19/12 ; 50,00" oninput="calcEmp()" style="width:100%"></textarea>
     <div style="text-align:right;font-weight:800;color:var(--azul);margin:10px 0 14px;font-size:1.05rem">A pagar: <span id="emTotal">R$ 0,00</span><div class="obs" id="emSub" style="font-weight:500"></div></div>
-    <div class="fg"><label>Situação</label><select id="emStatus"><option value="Pendente">⏳ A pagar</option><option value="Pago">✅ Pago</option></select></div>
+    <div class="fg-row"><div class="fg"><label>Situação</label><select id="emStatus"><option value="Pendente">⏳ A pagar</option><option value="Pago">✅ Pago</option></select></div><div class="fg"><label>Já pago (parcial)</label><input id="emPagoP" inputmode="decimal" placeholder="0,00"></div></div>
   </div>
   <div class="modal-f"><button class="btn btn-cinza" onclick="fecharModal('modalEmpMed')">Cancelar</button><button class="btn btn-azul" onclick="salvarEmpMed()">Salvar</button></div>
 </div></div>`;while(d.firstElementChild)document.body.appendChild(d.firstElementChild)}
@@ -4510,13 +4511,13 @@ function abrirEmpMed(id){empModais();const o=obraAtual(),m=id?empMedsDe(o).find(
   $('emCopia').innerHTML='<option value="">— não copiar —</option>'+bs.map(b=>`<option value="${b.id}">${b.numero}ª medição do boletim · ${periodoTxt(b)}</option>`).join('');
   $('emItens').innerHTML=o.itens.map((it,ix)=>{const q=m?(+m.qtds[it.id]||0):0;return `<div class="bol-it"><div class="bol-nome"><b>${ix+1}. ${esc(it.servico)}</b><div class="obs">${fm(empPreco(o,it))}/${esc(it.un)} para o empreiteiro</div></div>
     <input class="em-q" data-it="${it.id}" data-preco="${empPreco(o,it)}" inputmode="decimal" placeholder="0" value="${q?String(r2(q)).replace('.',','):''}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');calcEmp()"></div>`}).join('');
-  $('emDesc').value=m&&Array.isArray(m.descontos)?m.descontos.map(d=>`${d.desc} ; ${ms(d.valor)}`).join('\n'):'';$('emStatus').value=m&&m.status==='Pago'?'Pago':'Pendente';calcEmp();abrirModal('modalEmpMed')}
+  $('emDesc').value=m&&Array.isArray(m.descontos)?m.descontos.map(d=>`${d.desc} ; ${ms(d.valor)}`).join('\n'):'';$('emStatus').value=m&&m.status==='Pago'?'Pago':'Pendente';$('emPagoP').value=m&&+m.pagoParcial?ms(m.pagoParcial):'';calcEmp();abrirModal('modalEmpMed')}
 function empCopiar(bid){if(!bid)return;const o=obraAtual(),b=o.boletins.find(x=>x.id===bid);if(!b)return;document.querySelectorAll('.em-q').forEach(i=>{const q=+b.qtds[i.dataset.it]||0;i.value=q?String(r2(q)).replace('.',','):''});if(b.inicio)$('emIni').value=b.inicio;if(b.fim)$('emFim').value=b.fim;calcEmp()}
 function empLerDesc(){return $('emDesc').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(';');const v=p.length>1?parseMoeda(p[p.length-1]):0;return{id:novoId('ed'),desc:(p.length>1?p.slice(0,-1).join(';'):l).trim(),valor:v}}).filter(d=>d.desc||d.valor)}
 function calcEmp(){let t=0;document.querySelectorAll('.em-q').forEach(i=>t+=pq(i.value)*(+i.dataset.preco));const d=soma(empLerDesc(),x=>x.valor);$('emTotal').textContent=fm(t-d);$('emSub').textContent=d?`produção ${fm(t)} − descontos ${fm(d)}`:''}
 function salvarEmpMed(){const o=obraAtual(),qtds={};document.querySelectorAll('.em-q').forEach(i=>{const q=pq(i.value);if(q)qtds[i.dataset.it]=q});
   if(!Object.keys(qtds).length){aviso('Informe a quantidade produzida de pelo menos um serviço.');return}
-  const d={numero:parseInt($('emNum').value,10)||1,inicio:$('emIni').value,fim:$('emFim').value,qtds,descontos:empLerDesc(),status:$('emStatus').value};
+  const d={numero:parseInt($('emNum').value,10)||1,inicio:$('emIni').value,fim:$('emFim').value,qtds,descontos:empLerDesc(),status:$('emStatus').value,pagoParcial:parseMoeda($('emPagoP').value)||0};
   const L=empMedsDe(o),m=empEd&&L.find(x=>x.id===empEd);if(m)Object.assign(m,d);else L.push({id:novoId('emed'),criadoEm:new Date().toISOString(),...d});
   salvar();fecharModal('modalEmpMed');render();toast('✅ Medição do empreiteiro salva')}
 function empStatus(id,st){const o=obraAtual(),m=empMedsDe(o).find(x=>x.id===id);if(!m||m.status===st)return;m.status=st;if(st==='Pago')m.pagoEm=hoje();else delete m.pagoEm;salvar();render();toast(st==='Pago'?'✅ Marcada como paga':'⏳ Marcada como a pagar')}
@@ -4525,7 +4526,7 @@ async function excluirEmpMed(id){const o=obraAtual(),m=empMedsDe(o).find(x=>x.id
 function empOpt(o,m){const e=empDe(o)||{nome:'',pix:'',banco:'',pct:50},C=db.config,P=String(empBol()||C.empresa||'').toUpperCase(),fdd=d=>d?String(d).split('-').reverse().join('/'):'';
   const o2={...o,itens:o.itens.map(i=>({...i,preco:empPreco(o,i)})),boletins:empMedOrd(o).map(x=>({id:x.id,numero:x.numero,inicio:x.inicio,fim:x.fim,qtds:x.qtds||{},status:x.status==='Pago'?'Recebido':'Pendente'}))};
   const ds=Array.isArray(m.descontos)?m.descontos:[],br=empBruto(o,m);
-  const hist=empMedOrd(o).filter(x=>(x.numero||0)<=m.numero).map(x=>({n:x.numero,desc:'',per:periodoTxt(x),v:empLiq(o,x),st:x.status==='Pago'?('PAGO'+(x.pagoEm?' EM '+fdd(x.pagoEm):'')):'A PAGAR',rec:x.status==='Pago'}));
+  const hist=empMedOrd(o).filter(x=>(x.numero||0)<=m.numero).map(x=>({n:x.numero,desc:'',per:periodoTxt(x),v:empLiq(o,x),st:x.status==='Pago'?('PAGO'+(x.pagoEm?' EM '+fdd(x.pagoEm):'')):(empPP(o,x)>0.005?'PAGO '+fm(empPP(o,x))+' · FALTA '+fm(empLiq(o,x)-empPP(o,x)):'A PAGAR'),rec:x.status==='Pago'}));
   const hd={topo:P,titulo:'BOLETIM DE MEDIÇÃO - EMPREITEIRO',linhas:[['EMPREITEIRO:',e.nome.toUpperCase()],['CPF/CNPJ:',e.doc||''],['PIX:',e.pix||''],['BANCO:',e.banco||'']],
     banco:['PIX: '+(e.pix||'—'),'Banco: '+(e.banco||'—')],assin:[[e.nome.toUpperCase(),'Empreiteiro'],[P,'Contratante']],
     extra:[['Produção do período',br]].concat(ds.map(x=>['(−) '+x.desc,+x.valor||0])).concat([['VALOR A PAGAR',r2(br-empDesc(m)),1,'#CC0000']])};
