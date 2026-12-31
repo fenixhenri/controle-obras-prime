@@ -3259,8 +3259,8 @@ function imprimirQM(id,modo){const q=arr('quantMat').find(x=>x.id===id);if(!q)re
   abrirImpressao((cot?'Cotacao de material - ':'Quantitativo de material - ')+q.nome,h)}
 
 /* ================= TRANSPORTE POR EQUIPE ================= */
-const TR_RE=/uber|\b99\b|corrida|passagem|[oô]nibus|rodovi[aá]ria|moto.?t[aá]xi|transporte/i,TR_SOCIO=/viagem do augusto|viagem do ricardo|visita [àa]s obras/i;
-function trTipo(t){t=String(t||'');if(/passagem|[oô]nibus/i.test(t))return 'pas';if(/moto.?t[aá]xi/i.test(t))return 'moto';if(/uber|\b99\b|corrida/i.test(t))return 'uber';return 'out'}
+const TR_RE=/uber|\b99\b|corrida|passage[mn]|[oô]nibus|rodovi[aá]ria|moto.?t[aá]xi|transporte/i,TR_SOCIO=/viagem do augusto|viagem do ricardo|visita [àa]s obras/i;
+function trTipo(t){t=String(t||'');if(/passage[mn]|[oô]nibus/i.test(t)||(/→/.test(t)&&!/uber|\b99\b|corrida/i.test(t)))return 'pas';if(/moto.?t[aá]xi/i.test(t))return 'moto';if(/uber|\b99\b|corrida/i.test(t))return 'uber';return 'out'}
 function trGastos(o){return (o.gastos||[]).filter(g=>TR_RE.test(g.descricao||'')&&!/combust|gasolina|aluguel/i.test(g.descricao||'')&&!TR_SOCIO.test(g.descricao||''))}
 function trObrasPadrao(){const lim=new Date(Date.now()-30*864e5).toISOString().slice(0,10);return db.obras.filter(o=>o.status!=='Concluída'&&trGastos(o).some(g=>String(g.data)>=lim)).map(o=>o.id)}
 function trSel(){let S=db.ui.trObras;if(!Array.isArray(S)||!S.length)S=trObrasPadrao();return S.filter(id=>db.obras.some(o=>o.id===id))}
